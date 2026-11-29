@@ -1,0 +1,47 @@
+.study-timer {
+  max-width: 760px;
+  margin: 34px 0 0 10px;
+  padding: clamp(18px, 4vw, 30px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: #fff;
+}
+.study-timer h2, .study-timer h3 { margin: 0; color: var(--heading); }
+.study-timer h2 { font-size: 24px; }
+.study-timer h3 { font-size: 16px; }
+.study-timer-preset-list, .study-timer-fields { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.study-timer-preset-list button {
+  padding: 8px 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--green);
+  background: #fff;
+  cursor: pointer;
+}
+.study-timer-preset-list button[aria-pressed="true"],
+.study-timer-preset-list button:hover { background: var(--pale-green); }
+.study-timer-fields > div { flex: 1 1 125px; }
+.study-timer-fields label { display: block; font-size: 14px; font-weight: 600; }
+.study-timer-fields input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--heading);
+}
+.study-timer-fields input[aria-invalid="true"] { border-color: #a84d3c; }
+.study-timer p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.study-timer p.study-timer-error { color: #8b382a; }
+.study-timer-preview { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
+.study-timer-preview ol {
+  display: grid;
+  gap: 5px;
+  max-height: 245px;
+  margin: 12px 0 0;
+  padding-left: 28px;
+  overflow-y: auto;
+}
+.study-timer-preview li { padding: 6px 2px; border-bottom: 1px solid var(--border); }
+.study-timer-preview li span:last-child { float: right; }
+.study-timer-period-break { color: var(--muted); }
