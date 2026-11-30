@@ -37,6 +37,8 @@ _[Send the shortlist to your client the day before. A client who has seen the qu
 | OI-INSTRUCTOR-SIGN-IN | How does the instructor sign in, and how is instructor access granted? | Blocks both instructor `BNCH` use cases; no account use case covers the instructor. | Team | 2026-11-20 |
 | OI-TIMER-DURATION-LIMITS | What minimum, maximum, and increments apply to editable total, focus, and break times? Is a zero-length break setting allowed? | Determines validation and boundary cases for `UC-STDY-use-pomodoro-timer`. | Team 4 | 2026-11-20 |
 | OI-TIMER-ALERTS | Should phase changes or session completion trigger alerts? If so, which events and channels are in the MVP? | Determines the notification behavior and tests for `UC-STDY-use-pomodoro-timer`. | Team 4 | 2026-11-20 |
+| OI-ACCT-TCU-ONLY | Is sign-in limited to `@tcu.edu` email addresses (exactly that domain, no subdomains)? | `UC-ACCT-sign-in` steps 5 and 5b and the server check in [`acct.md`](../design/acct.md) reject every other address. A different answer changes both checks and who can use the system. | Heidi Conrad (client) | 2026-11-29 |
+| OI-ACCT-BASELINE-GATE | The client requires the baseline assessment before general use, but this increment admits signed-in students without it. Is that acceptable for now, and when must the gate be added? | Until `UC-BNCH-complete-baseline-assessment` is built, students reach Coach without a baseline, so coaching cannot use one. | Heidi Conrad (client) | 2026-11-29 |
 
 ## Resolved
 
