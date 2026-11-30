@@ -36,6 +36,7 @@ _[These are slugs, like every other identifier in your project, so an inserted d
 |---|---|---|---|
 | 0.1 | 2026-10-02 | Team 4 | Initial draft for Checkpoint 1 |
 | 0.2 | 2026-11-06 | Team 4 | Replaced the Python API on Vercel with a TypeScript API on Cloudflare Workers (`KD-typescript-worker`). Updated the instructor view. Renamed `SM-no-answer-leak` to `SM-no-answer-given`. |
+| 0.3 | 2026-11-29 | Giang Tran, Aria | Designed `UC-ACCT-sign-in` and `UC-ACCT-sign-out`: replaced the provisional sign-in flow in 6.1 with Supabase Auth sign-in and Worker token verification, named Supabase Auth as the Identity and access dependency in 5.2, and recorded the verification method, required project settings, and revocation window in 8.1. |
 
 ---
 
@@ -202,7 +203,7 @@ The other components exist because their responsibilities cut across individual 
 | Use case area | Component | Responsibility | Depends on | Status |
 |---|---|---|---|---|
 | `BNCH` | Baseline assessment | Owns the baseline study-habits assessment, its response validation, and each student's completion state. | Identity and access; Application Database | provisional |
-| _(cross-cutting)_ | Identity and access | Identifies each caller, records consent, and ensures a student can reach only their own private records. | Application Database; identity-provider decision TBD | provisional |
+| _(cross-cutting)_ | Identity and access | Identifies each caller, records consent, and ensures a student can reach only their own private records. | Supabase Auth (sign-in in the browser, token verification in the Worker; [account design](acct.md)); Application Database for future consent records | provisional |
 | _(cross-cutting)_ | Coach and model gateway | Is the only component that sends coaching requests to the Language Model Service and applies approved course context and safety checks. | Identity and access; Course-material gateway; Language Model Service | provisional |
 | _(cross-cutting)_ | Course-material gateway | Obtains approved course material and preserves the source/provenance needed to ground coaching. | Course Material Sources; Application Database | provisional |
 | _(future use-case areas)_ | Study record | Owns study sessions, plans, reflections, and progress records after their use cases define the boundaries. | Identity and access; Application Database | provisional |
@@ -217,22 +218,23 @@ Key runtime scenarios show how Neocortex's building blocks collaborate. The phys
 sequenceDiagram
     actor S as Student (browser)
     participant SPA as Web Application
+    participant AUTH as Supabase Auth
     participant API as Application API
     participant DB as Application Database
 
-    S->>SPA: signs in using mechanism TBD
-    SPA->>API: submit credentials or identity assertion (HTTPS)
-    API->>DB: load account and consent state
-    API-->>SPA: authenticated session or access token (format TBD)
-    SPA->>SPA: retain session using browser-storage policy TBD
+    S->>SPA: enters TCU email and password
+    SPA->>AUTH: password sign-in (HTTPS, publishable key)
+    AUTH-->>SPA: session: access token (JWT) and refresh token
+    SPA->>SPA: Supabase client stores and refreshes the session
     S->>SPA: opens a private student view
-    SPA->>API: request private resource with session credential (JSON/HTTPS)
-    API->>API: authenticate caller and scope request to that student
+    SPA->>API: request private resource, Authorization: Bearer access token (JSON/HTTPS)
+    API->>AUTH: fetch signing keys (JWKS, cached)
+    API->>API: verify signature, issuer, expiry, audience, TCU email; derive student from subject
     API->>DB: read only that student's records
     API-->>SPA: requested data or authorization error
 ```
 
-The Application API is the trust boundary. The browser never selects the student whose private records it can read; the API derives that identity from the authenticated session and scopes every data access to it. This is the runtime enforcement point intended for `SEC-authentication`, `SEC-student-isolation`, and, before any future D2L grade use, `SEC-grade-consent`. The credential type and issuing identity provider are deliberately not named because neither has been selected.
+The Application API is the trust boundary. The browser never selects the student whose private records it can read; the API derives that identity from the verified access token's subject and scopes every data access to it. This is the runtime enforcement point intended for `SEC-authentication`, `SEC-student-isolation`, and, before any future D2L grade use, `SEC-grade-consent`. The browser signs in directly with Supabase Auth; the Application API never receives a password. The API verifies each token locally with `supabase.auth.getClaims()` against the project's published asymmetric signing keys, so a normal request makes no call to Supabase Auth beyond the cached key fetch. No account or consent state is loaded in this increment. The per-step design is in the [account design](acct.md).
 
 ### 6.2 Baseline-assessment submission — `UC-BNCH-complete-baseline-assessment`
 
@@ -324,7 +326,7 @@ _[Four short paragraphs. The last three each cite the `SEC-*` requirement they a
 
 **Trust boundary.** The Application API is the trust boundary. The Web Application in the browser, Supabase Auth, the Language Model Service, and the Course Material Sources sit outside it. Every request that crosses it is authenticated and authorized, and that covers every path the Application API answers, framework endpoints included. The Web Application never reads the Application Database directly.
 
-**Authentication.** _Provisional (`OI-ANONYMITY`)._ A student signs up with their TCU email address and a password, and confirms the address with a verification code sent by email. Supabase Auth issues the credential, stores the password as a hash (`SEC-passwords`), and sends the code. The Application API answers a request for student data only when it carries a valid Supabase session (`SEC-authentication`).
+**Authentication.** _Provisional (`OI-ANONYMITY`)._ A student signs up with their TCU email address and a password, and confirms the address with a verification code sent by email. Supabase Auth issues the credential, stores the password as a hash (`SEC-passwords`), and sends the code. The Application API answers a request for student data only when it carries a valid Supabase session (`SEC-authentication`). It verifies the access token with `supabase.auth.getClaims()` and the publishable key, never a JWT secret, and checks its signature, issuer, expiry, audience, and `@tcu.edu` email. Two Supabase project settings are part of this design: **Confirm email** is on, so an unverified account never receives a session, and the project signs tokens with **asymmetric JWT signing keys**, so verification is local. Because verification is local, a revoked session is refused only when its access token expires, within the default one-hour lifetime (`UC-ACCT-sign-in`). See the [account design](acct.md).
 
 **Authorization.** _Provisional (`OI-PRIVACY`): the instructor view below is a team decision (`SEC-instructor-visibility`) that the client has not yet confirmed (vision and scope 3.1)._ There are two roles, student and instructor. A student reaches only their own records (`SEC-student-isolation`), and the Application API scopes every request by the signed-in identity, never by an identifier the browser supplies. The instructor sees the number of users and, per student and as class averages, confidence ratings, chatbot usage, and study-session usage. If a student chooses "Private," their data is still shown, but anonymously: the Application API replaces their identity with an anonymous label before returning it. The instructor does not see the content of chats, reflections, or baseline responses.
 

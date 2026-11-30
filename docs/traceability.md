@@ -56,7 +56,7 @@ _Rule text and sources live in [business rules](requirements/business-rules.md).
 | `BR-student-initiated-breakdown` | Heidi Conrad, client meeting notes | `UC-CHAT-work-through-problem` extension 7a; [`policy.ts`](../gen-chem-mc/backend/policy.ts). **Not yet cited** in that use case's Business Rules field |
 | `BR-no-content-teaching` | Client project brief | [`policy.ts`](../gen-chem-mc/backend/policy.ts); constrains `FEAT-study-planning` (candidate). No specified use case cites it yet |
 | `BR-leaderboard-professor-only` _(unconfirmed)_ | Team brainstorm, not client-confirmed | `UC-GAME-view-class-leaderboard` (postponed, not yet specified) |
-| `BR-student-information-confidentiality` _(candidate)_ | Team decision 2026-11-06, client confirmation pending (`OI-PRIVACY`) | `UC-ACCT-*` (candidate, not yet specified) |
+| `BR-student-information-confidentiality` | Heidi Conrad, client answers relayed by Amarachi Chiemela and Sam Shema, 2026-11-20 | `UC-ACCT-sign-in`; `UC-ACCT-sign-out` |
 
 **Checks (2026-11-20).**
 
@@ -137,8 +137,8 @@ _Rule text and sources live in [business rules](requirements/business-rules.md).
 | `UC-MODE-choose-coaching-style` | Choose coaching style | ❌ Not started | — | Later | — | — | — | — | — |
 | `UC-PLAN-create-study-plan` | Plan study timing and duration | ❌ Not started | — | Later | — | — | — | — | — |
 | `UC-PLAN-adjust-study-plan` | Modify a study plan | ❌ Not started | — | Later | — | — | — | — | — |
-| `UC-ACCT-sign-in` | Sign in | ❌ Not started | — | Later | — | — | — | — | — |
-| `UC-ACCT-sign-out` | Sign out | ❌ Not started | — | Later | — | — | — | — | — |
+| `UC-ACCT-sign-in` | Sign in | 📐 Designed | — | v1.0.0 | — | [design/acct.md](design/acct.md#uc-acct-sign-in-signing-in) | — | — | — |
+| `UC-ACCT-sign-out` | Sign out | 📐 Designed | — | v1.0.0 | — | [design/acct.md](design/acct.md#uc-acct-sign-out-signing-out) | — | — | — |
 | `UC-ACCT-use-anonymously` | Use without identification | ❌ Not started | — | Later | — | — | — | — | — |
 | `UC-ACCT-give-research-consent` | Consent to research data linking | ❌ Not started | — | Later | — | — | — | — | — |
 | `UC-ACCT-withdraw-research-consent` | Withdraw research consent | ❌ Not started | — | Later | — | — | — | — | — |
