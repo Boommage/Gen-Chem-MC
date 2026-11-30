@@ -117,17 +117,17 @@ export function createAuthClient(options: AuthClientOptions): AuthClient & { dis
       try {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password })
         if (error || !data.session) return signInFailure(error)
+        storedAtStartup = false
         return { ok: true, user: toUser(data.session) }
       } catch (error) {
         return signInFailure(error)
       }
     },
 
+    // Repeatable: React may restore twice on mount, and both must report 1b.
     async restoreSession() {
       const result = await readSession()
-      const hadStoredSession = storedAtStartup
-      storedAtStartup = false
-      return result.kind === 'none' && hadStoredSession ? { kind: 'ended' } : result
+      return result.kind === 'none' && storedAtStartup ? { kind: 'ended' } : result
     },
 
     getAccessToken: readSession,
@@ -135,6 +135,7 @@ export function createAuthClient(options: AuthClientOptions): AuthClient & { dis
     // Ends this device's session (sign-out step 3). If the SDK fails, throws,
     // or takes too long, the stored session is removed directly (3a1).
     async signOutLocal() {
+      storedAtStartup = false
       try {
         const result = await withDeadline(supabase.auth.signOut({ scope: 'local' }), signOutTimeoutMs)
         if (result === TIMED_OUT || result.error) clearLocalSession()

@@ -94,6 +94,16 @@ describe('restoring a stored session', () => {
     expect(await client.restoreSession()).toEqual({ kind: 'ended' })
     expect(storage.getItem(AUTH_STORAGE_KEY)).toBeNull()
     expect(changes).toContainEqual({ event: 'SIGNED_OUT' })
+    // React may restore twice on mount; the second restore still reports 1b.
+    expect(await client.restoreSession()).toEqual({ kind: 'ended' })
+  })
+
+  it('reports no session after this device signs out, even if one was stored at start-up', async () => {
+    store(session(3600))
+    respond = async () => new Response(null, { status: 204 })
+    const { client } = setup()
+    await client.signOutLocal()
+    expect(await client.restoreSession()).toEqual({ kind: 'none' })
   })
 
   it.each<[string, Responder]>([
