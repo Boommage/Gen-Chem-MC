@@ -35,7 +35,7 @@ The independent hardening checks are complete: database-failure recovery, local 
 
 ## 1. Agree on the behavior before feature implementation
 
-**November 30 integration:** `codex/auth-chat-integration` combines both feature branches and applies the coordinator wiring, mobile account-menu visibility, and real signOut on saved-data 401s. The SDK and shared TCU validator are accepted coordinator changes. See [integration setup and evidence](../auth-chat-integration.md). The earlier handoff sections record the branch stages; they no longer describe the composed default on this integration branch. Real-account tests, baseline admission and hosted rollout remain open.
+**November 30 integration:** `codex/auth-chat-integration` combines both feature branches and applies the coordinator wiring, mobile account-menu visibility, and real signOut on saved-data 401s. The SDK and shared TCU validator are accepted coordinator changes. The team Worker is now deployed with remote D1/private R2 and Supabase verification; one-account remote text/image save and reopen passed. See [integration setup and evidence](../auth-chat-integration.md). The earlier handoff sections record the branch stages; they no longer describe the composed default. Baseline admission, second-account and remaining hosted acceptance checks stay open.
 
 Use these existing identifiers when writing or extending requirements.
 

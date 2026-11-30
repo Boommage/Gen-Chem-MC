@@ -45,9 +45,9 @@ The binding configuration reaches a deployed Worker after a deployment containin
 
 ## Private images: endpoint owner setup
 
-The endpoint owner's Standard bucket `neocortex-chat-images` was created on November 27, 2026. Wrangler confirmed zero objects/zero bytes, r2.dev public access disabled, and no custom domains. Its binding is `CHAT_IMAGES`. No remote objects were uploaded by this work. Hosted image operations remain explicitly disabled until authentication and deployment integration are complete. Cloudflare has no R2 hard spending cap; the owner accepted this limitation. Application quotas reduce risk but cannot guarantee a zero invoice.
+The endpoint owner's Standard bucket `neocortex-chat-images` was created on November 27, 2026. Immediately before the November 30 remote deployment, Wrangler confirmed zero objects/zero bytes, r2.dev public access disabled, and no custom domains. Its binding is `CHAT_IMAGES`. The team image flag is now enabled, migration 0003 is applied remotely, and the integrated Worker uses the existing application usage limits. See the deployment record in [integration setup](auth-chat-integration.md). Cloudflare has no R2 hard spending cap; the owner accepted this limitation. Application quotas reduce risk but cannot guarantee a zero invoice.
 
-After the feature and real authentication integration are reviewed, the endpoint owner:
+For subsequent reviewed deployments, the endpoint owner:
 
 1. Verifies the already-created private bucket with `npx wrangler r2 bucket info neocortex-chat-images`, `npx wrangler r2 bucket dev-url get neocortex-chat-images`, and `npx wrangler r2 bucket domain list neocortex-chat-images`. Keep public access disabled. The image helper explicitly writes Standard objects.
 2. Applies the reviewed D1 migrations using the shared-database commands above. Migration 0003 initializes conservative counters at zero, so an existing bucket or outside R2 usage requires reconciliation before enabling it.

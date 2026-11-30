@@ -138,13 +138,13 @@ The implementation uses R2 Standard. Cloudflare documents monthly Standard allow
 | Local initialization failure preserves draft; unconfirmed saves are labeled accurately; image decoding failure supports retry | SavedCoach.test.tsx. |
 | Account change, expired session, late results (resume any-step) | SavedCoach.test.tsx. |
 | Migration integrity and retention invariants | Existing schema.test.ts; local Wrangler migration application. |
-| Real verifier/provider composition, 401/503 handling, private-image authorization | App.test.tsx and authIntegration.test.ts with replaced Auth transport/generated keys; real-account and hosted R2/cron smoke tests remain pending. |
+| Real verifier/provider composition, 401/503 handling, private-image authorization | App.test.tsx and authIntegration.test.ts with replaced Auth transport/generated keys; November 30 hosted one-account text/image save/reopen passed, with remote D1 records and a direct private R2 object read confirmed. Hosted second-account and cron checks remain pending. |
 | Actual local Worker/D1/R2 restart persistence, retry, ownership refusal and cleanup | runtime.test.ts; local browser upload/refresh/reopen/account-switch checks. |
 | Keyboard and responsive UI | Existing accessible controls plus Playwright inspection with fabricated preview data. |
 
 The architecture permits the two short chat transactions around external inference. Unit/HTTP tests run production repository SQL on SQLite with a D1-shaped adapter. The additional runtime test executes the production handlers in Miniflare's actual local Worker/D1/R2 implementations, including persistence across restart. `npm run dev:chat:test` provides the repeatable browser fixture. Real-account Supabase and hosted storage/cron tests remain integration work.
 
-The hardening pass fixed a title-write outage incorrectly failing an already committed reply, preserved drafts when local ID preparation fails, distinguished unconfirmed saves from retained server messages, and isolated new image object keys from old queued deletions. R2 preparation and authentication/provider composition are complete on the integration branch; the remaining release checklist is real-account testing, app-entry/baseline admission, reviewed remote migration/enablement, and hosted two-account/cleanup verification.
+The hardening pass fixed a title-write outage incorrectly failing an already committed reply, preserved drafts when local ID preparation fails, distinguished unconfirmed saves from retained server messages, and isolated new image object keys from old queued deletions. R2 preparation and authentication/provider composition are complete on the integration branch. The November 30 remote test deployment applied migration 0003 and enabled private images on the team Worker. The remaining release checklist is real-account acceptance, app-entry/baseline admission, and hosted two-account/cleanup verification; see the integration deployment record.
 
 ## References
 
