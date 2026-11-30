@@ -27,7 +27,7 @@
   "r2_buckets": [
     { "binding": "CHAT_IMAGES", "bucket_name": "neocortex-chat-images" }
   ],
-  // Enable only after the owner creates a fresh private Standard R2 bucket.
+  // Local images are opt-in; the team environment uses the verified private bucket.
   "vars": { "CHAT_IMAGE_STORAGE_ENABLED": "false" },
   "triggers": { "crons": ["0 * * * *"] },
   "env": {
@@ -37,7 +37,12 @@
       "r2_buckets": [
         { "binding": "CHAT_IMAGES", "bucket_name": "neocortex-chat-images" }
       ],
-      "vars": { "CHAT_IMAGE_STORAGE_ENABLED": "false" },
+      "vars": {
+        "CHAT_IMAGE_STORAGE_ENABLED": "true",
+        // Public Auth configuration; privileged keys and TEAM_API_TOKEN stay secrets.
+        "SUPABASE_URL": "https://kxaasqkgzoqucgfibgbp.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_bsxqhDSqr2KrlALbKciLYQ_SHu_oPLM"
+      },
       "triggers": { "crons": ["0 * * * *"] },
       "d1_databases": [
         {
