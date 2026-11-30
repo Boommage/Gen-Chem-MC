@@ -1,0 +1,110 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import App from './App'
+import AuthProvider from './features/auth/AuthProvider'
+import { createTestAuthClient, deferred, session, STUDENT_A, STUDENT_B } from './features/auth/testAuthClient'
+
+const conversationId = '00000000-0000-4000-8000-000000000001'
+const time = '2026-11-30T12:00:00.000Z'
+const summary = { id: conversationId, title: 'Private study chat', createdAt: time, updatedAt: time }
+const savedMessage = {
+  id: '00000000-0000-4000-8000-000000000002', conversationId,
+  turnId: '00000000-0000-4000-8000-000000000003', role: 'user',
+  content: 'Private saved question', createdAt: time, turnStatus: 'completed',
+}
+const unavailable = (status: number) => Response.json({ error: { code: status === 401 ? 'UNAUTHORIZED' : 'AUTH_UNAVAILABLE', message: 'Please retry.' } }, { status })
+let fetchMock: ReturnType<typeof vi.fn>
+beforeEach(() => {
+  window.history.replaceState({}, '', '/coach')
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  fetchMock = vi.fn(async (path: string) => path.endsWith('/messages')
+    ? Response.json({ messages: [savedMessage], nextCursor: null })
+    : Response.json({ conversations: [summary], nextCursor: null }))
+  vi.stubGlobal('fetch', fetchMock)
+})
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+
+it('keeps the requested route through sign-in and loads saved chats using the student bearer', async () => {
+  const client = createTestAuthClient()
+  client.signInResult = { ok: true, user: STUDENT_A }
+  client.tokenResult = session(STUDENT_A)
+  render(<AuthProvider client={client}><App /></AuthProvider>)
+  fireEvent.change(await screen.findByLabelText('Email'), { target: { value: STUDENT_A.email } })
+  // Fabricated input, used only by the fake client; no live Auth request.
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-' + crypto.randomUUID() } })
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByRole('button', { name: /Private study chat/ })
+  expect(window.location.pathname).toBe('/coach')
+  expect(new Headers(fetchMock.mock.calls[0][1].headers).get('Authorization')).toBe('Bearer test-only-token-' + STUDENT_A.id)
+  expect(screen.getByRole('button', { name: /Account menu for/ }).closest('.sidebar-footer')?.classList.contains('has-account')).toBe(true)
+})
+
+it('a saved-data 401 ends the real provider session and removes private content', async () => {
+  const client = createTestAuthClient(session(STUDENT_A))
+  render(<AuthProvider client={client}><App /></AuthProvider>)
+  fireEvent.click(await screen.findByRole('button', { name: /Private study chat/ }))
+  await screen.findByText('Private saved question')
+  fetchMock.mockResolvedValue(unavailable(401))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Message to coach' }), { target: { value: 'Follow-up question' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  await screen.findByLabelText('Email')
+  expect(client.signOutLocal).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText('Private saved question')).toBeNull()
+  expect(screen.queryByText('Follow-up question')).toBeNull()
+})
+
+it('a signing-service 503 preserves the session and offers a history retry', async () => {
+  const client = createTestAuthClient(session(STUDENT_A))
+  fetchMock.mockResolvedValue(unavailable(503))
+  render(<AuthProvider client={client}><App /></AuthProvider>)
+  await screen.findByText('Please retry.')
+  expect(screen.getByRole('button', { name: /Account menu for/ })).toBeTruthy()
+  expect(client.signOutLocal).not.toHaveBeenCalled()
+  fetchMock.mockResolvedValue(Response.json({ conversations: [summary], nextCursor: null }))
+  fireEvent.click(screen.getByRole('button', { name: 'Retry history' }))
+  await screen.findByRole('button', { name: /Private study chat/ })
+})
+
+it('sign-out aborts a pending response and prevents its late result entering another account', async () => {
+  const client = createTestAuthClient(session(STUDENT_A))
+  const gate = deferred<Response>()
+  const normal = fetchMock.getMockImplementation()!
+  let pendingSignal: AbortSignal | undefined
+  fetchMock.mockImplementation(async (path: string, init: RequestInit = {}) => {
+    if (init.method === 'POST') { pendingSignal = init.signal ?? undefined; return gate.promise }
+    return normal(path, init)
+  })
+  render(<AuthProvider client={client}><App /></AuthProvider>)
+  await screen.findByRole('button', { name: /Private study chat/ })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Message to coach' }), { target: { value: 'Private pending question' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  await screen.findByRole('status', { name: 'Coach is thinking' })
+  fireEvent.click(screen.getByRole('button', { name: /Account menu for/ }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
+  await screen.findByLabelText('Email')
+  expect(pendingSignal?.aborted).toBe(true)
+  await waitFor(() => expect(client.stored).toBe(false))
+  client.tokenResult = session(STUDENT_B)
+  await act(async () => { client.emit({ event: 'SIGNED_IN', user: STUDENT_B }) })
+  await screen.findByRole('button', { name: 'Account menu for ' + STUDENT_B.email })
+  await act(async () => { gate.resolve(unavailable(401)) })
+  expect(screen.queryByText('Private pending question')).toBeNull()
+  expect(client.signOutLocal).toHaveBeenCalledTimes(1)
+  expect(screen.queryByLabelText('Email')).toBeNull()
+})
+
+it('a private-image 401 signs out instead of merely showing an image error', async () => {
+  const client = createTestAuthClient(session(STUDENT_A))
+  fetchMock.mockImplementation(async (path: string) => {
+    if (path.includes('/attachments/')) return unavailable(401)
+    if (path.endsWith('/messages')) return Response.json({ messages: [{
+      ...savedMessage, attachment: { id: '00000000-0000-4000-8000-000000000004', mimeType: 'image/png', bytes: 100, width: 10, height: 10 },
+    }], nextCursor: null })
+    return Response.json({ conversations: [summary], nextCursor: null })
+  })
+  render(<AuthProvider client={client}><App /></AuthProvider>)
+  fireEvent.click(await screen.findByRole('button', { name: /Private study chat/ }))
+  await screen.findByLabelText('Email')
+  expect(client.signOutLocal).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText('Private saved question')).toBeNull()
+})

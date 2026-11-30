@@ -4,6 +4,8 @@ import Coach from './pages/Coach'
 import Dashboard from './pages/Dashboard'
 import Progress from './pages/Progress'
 import Study from './pages/Study'
+import AccountMenu from './features/auth/AccountMenu'
+import RequireAuth from './features/auth/RequireAuth'
 import './App.css'
 
 const routes = {
@@ -41,9 +43,11 @@ function App() {
   const Page = routes[route]
 
   return (
-    <AppLayout activeRoute={route} onNavigate={navigate}>
-      <Page />
-    </AppLayout>
+    <RequireAuth>
+      <AppLayout activeRoute={route} onNavigate={navigate} accountMenu={<AccountMenu />}>
+        <Page />
+      </AppLayout>
+    </RequireAuth>
   )
 }
 

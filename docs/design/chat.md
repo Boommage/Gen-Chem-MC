@@ -8,7 +8,7 @@
 
 Realizes `UC-CHAT-start-new-conversation` and `UC-CHAT-resume-conversation`; extends persistence for `UC-CHAT-work-through-problem` and `UC-CHAT-share-problem-image`. Governing qualities are `SEC-authentication`, `SEC-student-isolation`, and `ROB-external-service` in the specification. The [team guide](auth-chat-team-guide.md) owns integration interfaces.
 
-The D1 schema and feature implementation are present. Real Supabase verification, the real AuthProvider, and the app-entry/baseline gate remain login-team integrations. The default Worker refuses saved-data requests until real handlers are composed. UI tests provide identities only in tests. Existing stateless Coach is the compatibility path when no AuthContext is mounted.
+The D1 schema and feature implementation are present. On `codex/auth-chat-integration`, the real AuthProvider and Supabase verifier are composed with saved conversations. The default Worker checks verified identity before accessing storage; browser saved-data 401s end the actual session, including private-image failures. See [integration evidence and setup](../auth-chat-integration.md). Real-account/hosted tests and the app-entry/baseline admission decision remain open. UI fixtures supply fabricated identities only in tests.
 
 ## Confirmed behavior
 
@@ -134,13 +134,13 @@ The implementation uses R2 Standard. Cloudflare documents monthly Standard allow
 | Local initialization failure preserves draft; unconfirmed saves are labeled accurately; image decoding failure supports retry | SavedCoach.test.tsx. |
 | Account change, expired session, late results (resume any-step) | SavedCoach.test.tsx. |
 | Migration integrity and retention invariants | Existing schema.test.ts; local Wrangler migration application. |
-| Real Supabase verifier/provider, two-real-account access, deployed R2, cron execution | Pending feature integration and deployed smoke tests; do not mark Verified. |
+| Real verifier/provider composition, 401/503 handling, private-image authorization | App.test.tsx and authIntegration.test.ts with replaced Auth transport/generated keys; real-account and hosted R2/cron smoke tests remain pending. |
 | Actual local Worker/D1/R2 restart persistence, retry, ownership refusal and cleanup | runtime.test.ts; local browser upload/refresh/reopen/account-switch checks. |
 | Keyboard and responsive UI | Existing accessible controls plus Playwright inspection with fabricated preview data. |
 
-The architecture permits the two short chat transactions around external inference. Unit/HTTP tests run production repository SQL on SQLite with a D1-shaped adapter. The additional runtime test executes the production handlers in Miniflare's actual local Worker/D1/R2 implementations, including persistence across restart. `npm run dev:chat:test` provides the repeatable browser fixture. Real Supabase verification and hosted storage/cron tests remain integration work.
+The architecture permits the two short chat transactions around external inference. Unit/HTTP tests run production repository SQL on SQLite with a D1-shaped adapter. The additional runtime test executes the production handlers in Miniflare's actual local Worker/D1/R2 implementations, including persistence across restart. `npm run dev:chat:test` provides the repeatable browser fixture. Real-account Supabase and hosted storage/cron tests remain integration work.
 
-The hardening pass fixed a title-write outage incorrectly failing an already committed reply, preserved drafts when local ID preparation fails, distinguished unconfirmed saves from retained server messages, and isolated new image object keys from old queued deletions. R2 preparation is complete; the remaining release checklist is real authentication/provider composition, app-entry/baseline admission, reviewed remote migration/enablement, and hosted two-account/cleanup verification. No new feature or duplicate specification is required before that integration.
+The hardening pass fixed a title-write outage incorrectly failing an already committed reply, preserved drafts when local ID preparation fails, distinguished unconfirmed saves from retained server messages, and isolated new image object keys from old queued deletions. R2 preparation and authentication/provider composition are complete on the integration branch; the remaining release checklist is real-account testing, app-entry/baseline admission, reviewed remote migration/enablement, and hosted two-account/cleanup verification.
 
 ## References
 

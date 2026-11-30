@@ -36,13 +36,21 @@ function checked<T>(value: unknown, valid: (value: unknown) => value is T): T {
   return value
 }
 
-export function createConversationsApi(getAccessToken: () => Promise<string | null>) {
+export function createConversationsApi(getAccessToken: () => Promise<string | null>, onUnauthorized?: (error: ApiError) => void) {
+  async function authorized<T>(work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    try { return await work() } catch (error) {
+      if (!signal?.aborted && error instanceof ApiError && error.status === 401) onUnauthorized?.(error)
+      throw error
+    }
+  }
   async function token() {
     const current = await getAccessToken()
     if (!current) throw new ApiError(401, 'UNAUTHORIZED', 'Sign in to access saved conversations.')
     return current
   }
-  async function request(path: string, init?: RequestInit) { return apiRequest<unknown>(path, await token(), init) }
+  async function request(path: string, init?: RequestInit) {
+    return authorized(async () => apiRequest<unknown>(path, await token(), init), init?.signal ?? undefined)
+  }
   const base = (id: string) => {
     if (!uuid(id)) throw new ApiError(400, 'INVALID_ID', 'This conversation could not be opened.')
     return '/api/conversations/' + id
@@ -71,13 +79,15 @@ export function createConversationsApi(getAccessToken: () => Promise<string | nu
       return checked(await request(base(id) + '/turns/' + turnId, { signal }), (v): v is TurnResult => turn(v, id, turnId))
     },
     async image(id: string, attachmentId: string, signal?: AbortSignal): Promise<Blob> {
-      if (!uuid(attachmentId)) throw new ApiError(400, 'INVALID_ID', 'This image could not be opened.')
-      const accessToken = await token()
-      const response = await fetch(base(id) + '/attachments/' + attachmentId, { headers: { Authorization: `Bearer ${accessToken}` }, signal, redirect: 'error' })
-      if (!response.ok) throw new ApiError(response.status, 'IMAGE_UNAVAILABLE', 'The saved image could not be loaded. Please retry.')
-      const blob = await response.blob()
-      if (!['image/png', 'image/jpeg'].includes(blob.type) || !blob.size || blob.size > MAX_IMAGE_BYTES) throw new ApiError(502, 'INVALID_IMAGE', 'The saved image could not be read safely.')
-      return blob
+      return authorized(async () => {
+        if (!uuid(attachmentId)) throw new ApiError(400, 'INVALID_ID', 'This image could not be opened.')
+        const accessToken = await token()
+        const response = await fetch(base(id) + '/attachments/' + attachmentId, { headers: { Authorization: `Bearer ${accessToken}` }, signal, redirect: 'error' })
+        if (!response.ok) throw new ApiError(response.status, 'IMAGE_UNAVAILABLE', 'The saved image could not be loaded. Please retry.')
+        const blob = await response.blob()
+        if (!['image/png', 'image/jpeg'].includes(blob.type) || !blob.size || blob.size > MAX_IMAGE_BYTES) throw new ApiError(502, 'INVALID_IMAGE', 'The saved image could not be read safely.')
+        return blob
+      }, signal)
     },
   }
 }

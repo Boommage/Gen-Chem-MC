@@ -95,6 +95,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(49, 99, 74, 
   .brand { margin-bottom: 20px; }
   .nav-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sidebar-footer { display: none; }
+  .sidebar-footer.has-account { display: block; margin-top: 20px; }
   .main-area { padding: 22px 20px 48px; }
   .page-content { margin-top: 45px; }
   .page-header, .coach-card { margin-left: 0; }

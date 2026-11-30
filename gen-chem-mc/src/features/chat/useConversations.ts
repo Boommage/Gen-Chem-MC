@@ -31,12 +31,10 @@ function wait(ms: number, signal: AbortSignal) {
 }
 
 export function useConversations() {
-  const { getAccessToken } = useAuth()
+  const { getAccessToken, signOut } = useAuth()
   const tokenGetter = useRef(getAccessToken)
   useEffect(() => { tokenGetter.current = getAccessToken }, [getAccessToken])
   const currentToken = useCallback(() => tokenGetter.current(), [])
-  // oxlint-disable-next-line react/refs -- The factory captures the callback; it never reads a token during initialization.
-  const [api] = useState(() => createConversationsApi(currentToken))
   const [conversations, setConversations] = useState<ConversationSummary[]>([])
   const [listCursor, setListCursor] = useState<string | null>(null)
   const [listLoading, setListLoading] = useState(false)
@@ -47,18 +45,23 @@ export function useConversations() {
   const cache = useRef(chats)
   const selected = useRef(selectedId)
   const active = useRef(true)
+  const sessionEnded = useRef(false)
+  const signOutCurrent = useRef(signOut)
+  useEffect(() => { signOutCurrent.current = signOut }, [signOut])
   const controllers = useRef(new Set<AbortController>())
   const jobs = useRef(new Set<string>())
   const inputs = useRef(new Map<string, SendTurnRequest>())
   const listBusy = useRef(false)
 
   const update = (id: string, change: (chat: ChatState) => ChatState) => {
-    if (!active.current) return
+    if (!active.current || sessionEnded.current) return
     cache.current = { ...cache.current, [id]: change(cache.current[id] ?? emptyChat()) }
     setChats(cache.current)
   }
   const sessionFailure = (error: unknown) => {
     if (!(error instanceof ApiError) || error.status !== 401) return false
+    if (!active.current || sessionEnded.current) return true
+    sessionEnded.current = true
     for (const controller of controllers.current) controller.abort()
     inputs.current.clear()
     cache.current = {}
@@ -68,11 +71,16 @@ export function useConversations() {
     setSelectedId(null)
     setDraftVersion(value => value + 1)
     setListError('Your session is no longer valid. Sign in again to see saved chats.')
+    // End the actual Supabase session as well as clearing this screen. Ignore
+    // late failures after unmount/account changes and concurrent 401s.
+    void signOutCurrent.current().catch(() => {})
     return true
   }
+  // oxlint-disable-next-line react/refs -- The factory captures callbacks; it never reads a token or session during initialization.
+  const [api] = useState(() => createConversationsApi(currentToken, error => { sessionFailure(error) }))
 
   const loadList = async (cursor: string | null = null) => {
-    if (listBusy.current || !active.current) return
+    if (listBusy.current || !active.current || sessionEnded.current) return
     listBusy.current = true
     setListLoading(true)
     setListError(null)

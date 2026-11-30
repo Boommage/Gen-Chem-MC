@@ -275,6 +275,8 @@ Required before the integrated build is enabled on any environment. Code cannot 
 
 ## Dependencies on other teams
 
+**Integration update, November 30:** Victor applied the coordinator patch and the chat 401/503 requirements on `codex/auth-chat-integration`. The tests now mount the actual SavedCoach under AuthProvider/RequireAuth and cover pending-response sign-out and private-image 401s. The authenticated account menu remains visible on phones. See [integration setup and remaining rollout checks](../auth-chat-integration.md). The dependency descriptions below record the feature handoff; they are implemented on this integration branch.
+
 - **Chat team (Victor and DJ): call `signOut()` on a 401.** `useConversations.sessionFailure` on `codex/chat-history` clears chat state on a 401 but leaves the student signed in, so the shell stays signed in and the sign-in page is not shown. Sign-in's "any step after 8" extension needs it to also call `useAuth().signOut()`. This uses the frozen interface unchanged. Until it lands, the client-side test for that extension cannot pass.
 - **Chat team: private state lives only under `SavedCoach`.** Sign-out POST-2 relies on chat keeping no student content in `localStorage`, `sessionStorage`, or module-level stores that outlive the `SavedCoach` unmount (guide §4: scope client caches to the user ID). The server-side record of an interrupted turn (sign-out 2a1, POST-3) is the chat design's pending-turn recovery. This design covers only the browser abort.
 - **Chat team: 503 responses are not sign-outs.** On `AUTH_UNAVAILABLE` or `AUTH_NOT_CONFIGURED`, chat stays signed in and shows the envelope message (`ROB-external-service`). Only a 401 calls `signOut()`.

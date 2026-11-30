@@ -48,7 +48,7 @@ export default function AppLayout({ activeRoute, onNavigate, children, accountMe
             </button>
           ))}
         </nav>
-        <div className="sidebar-footer">
+        <div className={'sidebar-footer' + (accountMenu ? ' has-account' : '')}>
           {accountMenu ?? <div className="profile-row">
             <span className="avatar" aria-hidden="true" />
             <span>Profile / Settings</span>

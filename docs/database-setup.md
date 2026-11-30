@@ -6,6 +6,8 @@ The first migration creates conversation records. The second adds expiration and
 
 ## Every developer
 
+For the combined login/history branch, start with [integration setup](auth-chat-integration.md): it adds public Supabase settings, two-terminal startup instructions and the controlled-test/hosted-rollout distinction.
+
 From the repository root, enter the app directory and install the lockfile dependencies.
 
 ~~~bash
