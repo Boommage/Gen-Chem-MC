@@ -35,8 +35,8 @@ _[Send the shortlist to your client the day before. A client who has seen the qu
 | OI-BNCH-QUESTIONS | In what form, and by when, will the instructor provide the questions, including the correct answer and topic for each chemistry question? | The assessment cannot be built or demonstrated without them. | Heidi Conrad (client) | 2026-11-20 |
 | OI-BNCH-COMMON-TERMS | Do common terms come only from text answers in the baseline assessment, or also from Coach conversations (which are not stored today)? What minimum number of responses protects anonymity? | Decides the scope and area of `UC-BNCH-view-common-terms` and its privacy review (`OI-PRIVACY`). | Heidi Conrad (client) | 2026-11-20 |
 | OI-INSTRUCTOR-SIGN-IN | How does the instructor sign in, and how is instructor access granted? | Blocks both instructor `BNCH` use cases; no account use case covers the instructor. | Team | 2026-11-20 |
-| OI-TIMER-DURATION-LIMITS | What minimum, maximum, and increments apply to editable total, focus, and break times? Is a zero-length break setting allowed? | Determines validation and boundary cases for `UC-STDY-use-pomodoro-timer`. | Team 4 | 2026-11-20 |
-| OI-TIMER-ALERTS | Should phase changes or session completion trigger alerts? If so, which events and channels are in the MVP? | Determines the notification behavior and tests for `UC-STDY-use-pomodoro-timer`. | Team 4 | 2026-11-20 |
+| OI-TIMER-DURATION-LIMITS | What bounds apply to editable focus and break lengths? Is a zero-length break setting allowed? | Determines the remaining validation and boundary cases for `UC-TIME-set-timer-lengths`. The inputs are whole minutes and the total is capped at 180 minutes. | Team 4 | 2026-11-20 |
+| OI-TIMER-ALERTS | Should phase changes or session completion trigger alerts? If so, which events and channels are in the MVP? | Determines the notification behavior and tests for `UC-TIME-run-study-session`. | Team 4 | 2026-11-20 |
 
 ## Resolved
 

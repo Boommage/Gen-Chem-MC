@@ -124,9 +124,9 @@ _Rule text and sources live in [business rules](requirements/business-rules.md).
 | `UC-CHAT-resume-conversation` | Resume an existing conversation | 🟡 In progress | 🟡 Partial | v1.0.0 | — | [Database foundation](design/chat.md) | — | [Schema](../gen-chem-mc/migrations/0001_conversations.sql), [retention](../gen-chem-mc/migrations/0002_conversation_retention.sql) | [Schema tests](../gen-chem-mc/backend/conversations/schema.test.ts). Saved record structure covered. Authentication, history loading, image access, and scheduled cleanup await integration. |
 | `UC-GRND-add-course-material` | Add course material for grounding | ❌ Not started | — | v1.0.0 | — | — | — | — | — |
 | `UC-GRND-remove-course-material` | Remove or replace course material | ❌ Not started | — | v1.0.0 | — | — | — | — | — |
-| `UC-TIME-run-study-session` | Run a timed study session | ❌ Not started | — | v1.0.0 | `ROB-study-session` | — | — | — | — |
-| `UC-TIME-set-timer-lengths` | Set focus and break durations | ❌ Not started | — | v1.0.0 | — | — | — | — | — |
-| `UC-TIME-abandon-study-session` | End a study session early | ❌ Not started | — | v1.0.0 | — | — | — | — | — |
+| `UC-TIME-run-study-session` | Run a timed study session | ❌ Not started | — | v1.0.0 | `ROB-study-session` | [time.md](design/time.md#uc-time-run-study-session) | — | — | — |
+| `UC-TIME-set-timer-lengths` | Set focus and break durations | 🟡 In progress | 🟡 Partial | v1.0.0 | `ROB-invalid-data` | [time.md](design/time.md#uc-time-set-timer-lengths) | [Study page](../gen-chem-mc/src/pages/Study.tsx), [schedule](../gen-chem-mc/src/lib/studySchedule.ts) | — | Schedule checks passed with Node. [Schedule suite](../gen-chem-mc/src/lib/studySchedule.test.ts) and [UI suite](../gen-chem-mc/src/pages/Study.test.tsx) await Vitest. Start handoff is pending. |
+| `UC-TIME-abandon-study-session` | End a study session early | ❌ Not started | — | v1.0.0 | — | [time.md](design/time.md#uc-time-abandon-study-session) | — | — | — |
 | `UC-LOG-log-study-session` | Log a session done outside the app | ❌ Not started | — | v1.0.0 | `ROB-invalid-data` | — | — | — | — |
 | `UC-LOG-delete-study-session` | Delete a logged session | ❌ Not started | — | v1.0.0 | — | — | — | — | — |
 | `UC-LOG-view-study-history` | View historical study sessions | ❌ Not started | — | v1.0.0 | `PER-study-log` | — | — | — | — |
