@@ -337,6 +337,12 @@ Required before the integrated build is enabled on any environment. Code cannot 
 - Email verification and local verification depend on two project settings that code cannot enforce (setup checklist).
 - Decisions on sign-out ordering and the 3a fallback rely on supabase-js behavior that can change between versions; the 3a, other-tab, and account-switch tests guard it.
 
+**Known limitations (from the review of #40):**
+
+- **A timed-out sign-out can clear another tab's new session.** The 3a fallback removes every entry under the shared storage key when sign-out exceeds its 5 s deadline. If a student signs in in another tab during that window, the fallback removes the new session too, and that tab is signed out. Sign-in is disabled only in the tab that is signing out.
+- **A sign-in from another tab is dropped while this tab's sign-out settles.** Every event except `SIGNED_OUT` is ignored during settling, including a genuine `SIGNED_IN` from another tab, so this tab stays on the sign-in page until the next auth event or a reload.
+- **Each token with an unknown `kid` makes a JWKS fetch.** The SDK caches the key set, but a key ID that is not in the cache triggers a fresh fetch, so requests with made-up key IDs cost one signing-key fetch each (bounded by the 5 s timeout). Their tokens are still refused.
+
 ## Changes at build
 
 Implemented on `feat/acct-sign-in` against supabase-js 2.119.2. Each item was checked against the SDK source and is covered by a test.
