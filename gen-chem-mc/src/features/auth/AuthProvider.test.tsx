@@ -91,7 +91,7 @@ describe('mid-session refusal (sign-in, any step after 8)', () => {
     return { client, probe }
   }
 
-  it('signs the student out with the session-ended notice on a SIGNED_OUT this tab did not start', async () => {
+  it('signs the student out with the session-ended notice on a SIGNED_OUT this tab did not start (refresh refused, or another tab)', async () => {
     const { client, probe } = await signedIn()
     act(() => client.emit({ event: 'SIGNED_OUT' }))
     expect(probe()).toBe('anonymous|session-ended')
@@ -200,13 +200,6 @@ describe('signing out', () => {
     expect(client.signOutLocal).toHaveBeenCalledTimes(1)
   })
 
-  it('follows a sign-out in another tab (sign-out, any step)', async () => {
-    const client = createTestAuthClient(session(STUDENT_A))
-    const probe = mount(client)
-    await waitFor(() => expect(seen.auth.state.status).toBe('authenticated'))
-    act(() => client.emit({ event: 'SIGNED_OUT' }))
-    expect(probe()).toBe('anonymous|session-ended')
-  })
   it('does nothing when already signed out, keeping the session-ended notice', async () => {
     const client = createTestAuthClient(session(STUDENT_A))
     const probe = mount(client)

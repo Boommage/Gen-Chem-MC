@@ -89,18 +89,18 @@ describe('checking the form (step 5)', () => {
 })
 
 describe('provider refusals (step 7)', () => {
-  it.each<[string, SignInResult, string]>([
-    ['a wrong password (7a)', { ok: false, reason: 'invalid-credentials' }, 'Email or password is incorrect.'],
-    ['an unknown email (7a)', { ok: false, reason: 'invalid-credentials' }, 'Email or password is incorrect.'],
-    ['an unconfirmed email (7b)', { ok: false, reason: 'email-not-confirmed' }, 'Confirm your email address first, using the verification email sent when you signed up.'],
-    ['an unreachable provider (7c)', { ok: false, reason: 'unavailable' }, 'Sign-in is unavailable right now. Please try again.'],
-    ['too many attempts (7d)', { ok: false, reason: 'rate-limited' }, 'There have been too many sign-in attempts. Please wait a few minutes before trying again.'],
-  ])('handles %s: keeps the email, clears the password, stores nothing', async (_, result, message) => {
+  it.each<[string, string, SignInResult, string]>([
+    ['a wrong password (7a)', 'student.a@tcu.edu', { ok: false, reason: 'invalid-credentials' }, 'Email or password is incorrect.'],
+    ['an unknown email (7a)', 'no.such.student@tcu.edu', { ok: false, reason: 'invalid-credentials' }, 'Email or password is incorrect.'],
+    ['an unconfirmed email (7b)', 'student.a@tcu.edu', { ok: false, reason: 'email-not-confirmed' }, 'Confirm your email address first, using the verification email sent when you signed up.'],
+    ['an unreachable provider (7c)', 'student.a@tcu.edu', { ok: false, reason: 'unavailable' }, 'Sign-in is unavailable right now. Please try again.'],
+    ['too many attempts (7d)', 'student.a@tcu.edu', { ok: false, reason: 'rate-limited' }, 'There have been too many sign-in attempts. Please wait a few minutes before trying again.'],
+  ])('handles %s: keeps the email, clears the password, stores nothing', async (_, email, result, message) => {
     const client = await signInPage()
     client.signInResult = result
-    fillAndSubmit('student.a@tcu.edu', 'test-only-password')
+    fillAndSubmit(email, 'test-only-password')
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain(message))
-    expect(emailField().value).toBe('student.a@tcu.edu')
+    expect(emailField().value).toBe(email)
     expect(passwordField().value).toBe('')
     expect((submitButton() as HTMLButtonElement).disabled).toBe(false)
     expect(client.stored).toBe(false)
