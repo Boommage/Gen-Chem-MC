@@ -23,6 +23,14 @@
 .auth-status { min-height: 1.4em; margin: 0; color: var(--muted); font-size: 14px; text-align: center; }
 .auth-loading { font-size: 16px; }
 
+.auth-menu { position: relative; }
+.auth-menu-button { width: 100%; min-width: 0; padding: 6px; border: 0; border-radius: 14px; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.auth-menu-button:hover { background: #f1f5ef; }
+.auth-menu-email { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-menu-list { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 10; min-width: 100%; padding: 6px; border: 1px solid var(--border); border-radius: 14px; background: #fff; box-shadow: 0 12px 28px rgba(37, 59, 46, 0.12); }
+.auth-menu-item { width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; color: var(--heading); background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.auth-menu-item:hover, .auth-menu-item:focus-visible { background: var(--pale-green); }
+
 .auth-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 760px) {
