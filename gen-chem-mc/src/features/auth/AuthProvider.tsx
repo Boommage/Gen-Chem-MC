@@ -83,7 +83,10 @@ export default function AuthProvider({ children, client: suppliedClient }: AuthP
     const current = stateRef.current
     if (!client || current.status !== 'authenticated') return null
     const result = await client.getAccessToken()
-    if (stateRef.current !== current || signingOutRef.current) return null
+    // Drop the result only if a different student, or nobody, is signed in now.
+    // A same-student update (USER_UPDATED) during the call keeps the token.
+    const now = stateRef.current
+    if (signingOutRef.current || now.status !== 'authenticated' || now.user.id !== current.user.id) return null
     if (result.kind === 'unavailable') throw new Error(TOKEN_UNAVAILABLE)
     if (result.kind !== 'session') {
       endSession('session-ended')

@@ -116,6 +116,29 @@ describe('mid-session refusal (sign-in, any step after 8)', () => {
     expect(await seen.auth.getAccessToken()).toBe(`test-only-token-${STUDENT_A.id}`)
   })
 
+  it('keeps the token when the same student’s details update during the call', async () => {
+    const { client, probe } = await signedIn()
+    const pending = deferred<ReturnType<typeof session>>()
+    client.getAccessToken.mockImplementationOnce(() => pending.promise)
+    let token!: Promise<string | null>
+    act(() => { token = seen.auth.getAccessToken() })
+    act(() => client.emit({ event: 'USER_UPDATED', user: { ...STUDENT_A, email: 'renamed.a@tcu.edu' } }))
+    expect(probe()).toBe('authenticated:renamed.a@tcu.edu')
+    await act(async () => pending.resolve(session(STUDENT_A)))
+    expect(await token).toBe(`test-only-token-${STUDENT_A.id}`)
+  })
+
+  it('returns no token when the signed-in student changes during the call', async () => {
+    const { client } = await signedIn()
+    const pending = deferred<ReturnType<typeof session>>()
+    client.getAccessToken.mockImplementationOnce(() => pending.promise)
+    let token!: Promise<string | null>
+    act(() => { token = seen.auth.getAccessToken() })
+    act(() => client.emit({ event: 'SIGNED_IN', user: STUDENT_B }))
+    await act(async () => pending.resolve(session(STUDENT_A)))
+    expect(await token).toBeNull()
+  })
+
   it('never hands out a token for a different student than the one on screen', async () => {
     const { client, probe } = await signedIn()
     client.tokenResult = session(STUDENT_B)
