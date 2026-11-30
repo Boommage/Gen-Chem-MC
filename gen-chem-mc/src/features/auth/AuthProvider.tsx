@@ -103,6 +103,9 @@ export default function AuthProvider({ children, client: suppliedClient }: AuthP
 
   const signOut = useCallback(() => {
     if (signOutPromise.current) return signOutPromise.current
+    // Already signed out (for example, the session ended before a 401 arrived):
+    // keep the existing notice and leave the provider alone.
+    if (stateRef.current.status === 'anonymous') return Promise.resolve()
     // Clear the screen first, then end the session (sign-out steps 2-4).
     signingOutRef.current = true
     setSigningOut(true)

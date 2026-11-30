@@ -207,6 +207,16 @@ describe('signing out', () => {
     act(() => client.emit({ event: 'SIGNED_OUT' }))
     expect(probe()).toBe('anonymous|session-ended')
   })
+  it('does nothing when already signed out, keeping the session-ended notice', async () => {
+    const client = createTestAuthClient(session(STUDENT_A))
+    const probe = mount(client)
+    await waitFor(() => expect(seen.auth.state.status).toBe('authenticated'))
+    act(() => client.emit({ event: 'SIGNED_OUT' }))
+    // For example, the chat team's signOut() on a 401 after the session ended.
+    await act(async () => { await seen.auth.signOut() })
+    expect(probe()).toBe('anonymous|session-ended')
+    expect(client.signOutLocal).not.toHaveBeenCalled()
+  })
 })
 
 describe('signing in', () => {
