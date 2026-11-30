@@ -126,10 +126,16 @@ describe('restoring a stored session', () => {
     respond = failNetwork
     const { client } = setup({ requestTimeoutMs: 50, sessionTimeoutMs: 300 })
     expect(await client.restoreSession()).toEqual({ kind: 'unavailable' })
+    // The SDK keeps retrying a failed refresh with backoff for 30 s of its
+    // clock, then reuses the failure for 60 s before trying again.
+    vi.setSystemTime(Date.now() + 31_000)
+    await new Promise((done) => setTimeout(done, 1500))
+    expect(await client.restoreSession()).toEqual({ kind: 'unavailable' })
     respond = async (url) => url.pathname === '/auth/v1/token' ? Response.json(session(3600, 'test-only-refreshed')) : Response.json({})
-    // The SDK reuses a failed refresh's result for 60 s before trying again.
+    expect(await client.restoreSession()).toEqual({ kind: 'unavailable' })
     vi.setSystemTime(Date.now() + 61_000)
     expect(await client.restoreSession()).toEqual({ kind: 'session', user: STUDENT, accessToken: 'test-only-refreshed' })
+    expect(JSON.parse(storage.getItem(AUTH_STORAGE_KEY) ?? 'null')).toMatchObject({ access_token: 'test-only-refreshed' })
   })
 })
 
