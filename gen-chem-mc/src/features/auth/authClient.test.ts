@@ -175,8 +175,28 @@ describe('signing out', () => {
     expect(changes).toContainEqual({ event: 'SIGNED_OUT' })
   })
 
+  it('falls back to removing the stored session when the SDK sign-out cannot finish (sign-out 3a1)', async () => {
+    // An expired session makes the SDK refresh before signing out. With the
+    // provider unreachable that refresh hangs, so only the fallback can have
+    // cleared storage when signOutLocal() returns.
+    store(session(-60))
+    storage.setItem(`${AUTH_STORAGE_KEY}-code-verifier`, 'test-only-verifier')
+    storage.setItem(`${AUTH_STORAGE_KEY}-user`, '{}')
+    storage.setItem('unrelated-setting', 'kept')
+    respond = hang
+    const { client } = setup({ requestTimeoutMs: 10_000, signOutTimeoutMs: 100 })
+    await client.signOutLocal()
+    expect(requests.map((url) => url.pathname)).not.toContain('/auth/v1/logout')
+    expect(storage.getItem(AUTH_STORAGE_KEY)).toBeNull()
+    expect(storage.getItem(`${AUTH_STORAGE_KEY}-code-verifier`)).toBeNull()
+    expect(storage.getItem(`${AUTH_STORAGE_KEY}-user`)).toBeNull()
+    expect(storage.getItem('unrelated-setting')).toBe('kept')
+  })
+
+  // The SDK itself clears a valid session before its network call; these
+  // guard that pinned-version behavior, not the fallback.
   it.each<[string, Responder]>([['a network failure', failNetwork], ['a timeout', hang]])(
-    'still removes every stored entry under the key after %s (sign-out 3a)', async (_, responder) => {
+    'removes every stored entry under the key after %s (sign-out 3a, SDK path)', async (_, responder) => {
       store(session(3600))
       storage.setItem(`${AUTH_STORAGE_KEY}-code-verifier`, 'test-only-verifier')
       storage.setItem(`${AUTH_STORAGE_KEY}-user`, '{}')
