@@ -9,7 +9,7 @@
 > **See:** [use cases](../requirements/use-cases.md#uc-bnch-complete-baseline-assessment-the-student-completes-a-baseline-assessment), [specification](../requirements/software-requirements-specification.md), [architecture-of-record](architectural-design.md)
 > **Designed against:** `main` at `4257888`
 >
-> **Status (2026-11-20):** Out of date. It predates use cases version 0.4, in which the assessment became mandatory and one-time, gained a chemistry-knowledge part scored on the server and a name-sharing choice, and the instructor gained a class view (`UC-BNCH-view-class-baseline-results`, `UC-BNCH-view-common-terms`). The instructor is now allowed to see baseline information (`SEC-instructor-visibility`), which reverses this design's "instructor never sees baseline response content". Revise this design before anyone implements `BNCH`.
+> **Status (2026-11-30):** Superseded by [bnch.md](bnch.md), the design for `UC-BNCH-complete-baseline-assessment` against use cases version 0.7. This file is kept for history; do not build from it.
 
 ---
 

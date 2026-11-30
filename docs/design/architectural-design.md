@@ -37,6 +37,7 @@ _[These are slugs, like every other identifier in your project, so an inserted d
 | 0.1 | 2026-10-02 | Team 4 | Initial draft for Checkpoint 1 |
 | 0.2 | 2026-11-06 | Team 4 | Replaced the Python API on Vercel with a TypeScript API on Cloudflare Workers (`KD-typescript-worker`). Updated the instructor view. Renamed `SM-no-answer-leak` to `SM-no-answer-given`. |
 | 0.3 | 2026-11-29 | Giang Tran, Aria | Designed `UC-ACCT-sign-in` and `UC-ACCT-sign-out`: replaced the provisional sign-in flow in 6.1 with Supabase Auth sign-in and Worker token verification, named Supabase Auth as the Identity and access dependency in 5.2, and recorded the verification method, required project settings, and revocation window in 8.1. |
+| 0.4 | 2026-11-30 | Amarachi Chiemela, Sam Shema | Designed `UC-BNCH-complete-baseline-assessment` ([bnch.md](bnch.md)): the Baseline assessment component covers study habits and chemistry knowledge, scores by topic, stores the name-sharing choice in D1 (5.2); the runtime view checks the question-set version and scores before saving (6.2); the instructor view is confirmed by the client and includes baseline results under the name-sharing rule (8.1). |
 
 ---
 
@@ -172,7 +173,7 @@ C4Component
 
     Container_Boundary(api, "Application API (TypeScript on Cloudflare Workers)") {
         Component(identity, "Identity and access", "Authentication and authorization", "Identifies the caller, records consent, and applies student-level access control")
-        Component(baseline, "Baseline assessment", "BNCH use-case component", "Presents the study-habits assessment, validates responses, and records completion")
+        Component(baseline, "Baseline assessment", "BNCH use-case component", "Presents the study-habits and chemistry assessment, validates and scores responses, and records completion")
         Component(study, "Study record", "Future feature component", "Owns study-session, plan, reflection, and progress records when their use cases are specified")
         Component(coach, "Coach and model gateway", "Cross-cutting integration component", "The only path to the language model; adds approved course context and applies coaching safety checks")
         Component(content, "Course-material gateway", "Cross-cutting integration component", "Obtains, records provenance for, and makes approved grounding material available to the coach")
@@ -189,7 +190,7 @@ C4Component
     Rel(identity, coach, "Passes an authorized student's request to")
     Rel(identity, auth, "Verifies the session", "HTTPS")
     Rel(materials, content, "Grounding content", "Loaded by hand by the team")
-    Rel(baseline, db, "Stores and reads student-specific responses", "Database protocol TBD")
+    Rel(baseline, db, "Stores and reads student-specific responses and scores", "D1 binding")
     Rel(study, db, "Stores and reads student-specific records", "Database protocol TBD")
     Rel(coach, content, "Requests approved grounding context from")
     Rel(coach, llm, "Requests constrained coaching replies", "Workers AI binding; Gemma")
@@ -202,7 +203,7 @@ The other components exist because their responsibilities cut across individual 
 
 | Use case area | Component | Responsibility | Depends on | Status |
 |---|---|---|---|---|
-| `BNCH` | Baseline assessment | Owns the baseline study-habits assessment, its response validation, and each student's completion state. | Identity and access; Application Database | provisional |
+| `BNCH` | Baseline assessment | Owns the baseline assessment (study habits and chemistry knowledge), its versioned question sets, response validation, scoring by topic, the student's name-sharing choice, and each student's completion state ([bnch.md](bnch.md)). | Identity and access; Application Database | designed |
 | _(cross-cutting)_ | Identity and access | Identifies each caller, records consent, and ensures a student can reach only their own private records. | Supabase Auth (sign-in in the browser, token verification in the Worker; [account design](acct.md)); Application Database for future consent records | provisional |
 | _(cross-cutting)_ | Coach and model gateway | Is the only component that sends coaching requests to the Language Model Service and applies approved course context and safety checks. | Identity and access; Course-material gateway; Language Model Service | provisional |
 | _(cross-cutting)_ | Course-material gateway | Obtains approved course material and preserves the source/provenance needed to ground coaching. | Course Material Sources; Application Database | provisional |
@@ -252,7 +253,8 @@ sequenceDiagram
     API->>ID: authenticate caller and establish student scope
     ID-->>API: authorized student identity
     API->>BNCH: validate and save responses for that student
-    BNCH->>BNCH: check every required response
+    BNCH->>BNCH: check every required response against the question-set version the student started
+    BNCH->>BNCH: score the chemistry answers by topic
     alt responses are incomplete or invalid
         BNCH-->>API: validation errors by question
         API-->>SPA: display missing or invalid responses
@@ -328,7 +330,7 @@ _[Four short paragraphs. The last three each cite the `SEC-*` requirement they a
 
 **Authentication.** _Provisional (`OI-ANONYMITY`)._ A student signs up with their TCU email address and a password, and confirms the address with a verification code sent by email. Supabase Auth issues the credential, stores the password as a hash (`SEC-passwords`), and sends the code. The Application API answers a request for student data only when it carries a valid Supabase session (`SEC-authentication`). It verifies the access token with `supabase.auth.getClaims()` and the publishable key, never a JWT secret, and checks its signature, issuer, expiry, audience, and `@tcu.edu` email. Two Supabase project settings are part of this design: **Confirm email** is on, so an unverified account never receives a session, and the project signs tokens with **asymmetric JWT signing keys**, so verification is local. Because verification is local, a revoked session is refused only when its access token expires, within the default one-hour lifetime (`UC-ACCT-sign-in`). See the [account design](acct.md).
 
-**Authorization.** _Provisional (`OI-PRIVACY`): the instructor view below is a team decision (`SEC-instructor-visibility`) that the client has not yet confirmed (vision and scope 3.1)._ There are two roles, student and instructor. A student reaches only their own records (`SEC-student-isolation`), and the Application API scopes every request by the signed-in identity, never by an identifier the browser supplies. The instructor sees the number of users and, per student and as class averages, confidence ratings, chatbot usage, and study-session usage. If a student chooses "Private," their data is still shown, but anonymously: the Application API replaces their identity with an anonymous label before returning it. The instructor does not see the content of chats, reflections, or baseline responses.
+**Authorization.** The client confirmed the instructor view on 2026-11-20 (`BR-student-information-confidentiality`); how long student data is kept remains open (`OI-PRIVACY`). There are two roles, student and instructor. A student reaches only their own records (`SEC-student-isolation`), and the Application API scopes every request by the signed-in identity, never by an identifier the browser supplies. The instructor sees the number of users and, per student and as class averages, confidence ratings, chatbot usage, and study-session usage. If a student chooses "Private," their data is still shown, but anonymously: the Application API replaces their identity with an anonymous label before returning it. The instructor also sees students' baseline results, as the instructor `BNCH` use cases specify, with a student's name only if that student agreed to share it and anonymously otherwise. The instructor does not see the content of chats or reflections.
 
 **Sensitive data.** The Application Database stores each student's email address, baseline responses, study sessions, confidence ratings, reflections, and a compressed form of their chat history, all identifiable (`RI-privacy-exposure`). How the chat history is compressed is not yet decided. The Language Model Service receives a student's baseline responses and compressed chat history along with the current message, and never the student's email address. No grades are stored in the MVP (`SEC-grade-consent`). Retention and disposal are not yet defined: section 7.4 of the specification is empty and the question is open with the client (`OI-PRIVACY`).
 
