@@ -1,4 +1,4 @@
-import { createClient, isAuthError, isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js'
+import { createClient, isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js'
 import type { AuthUser } from '../../shared/auth.ts'
 import { isTcuEmail, normalizeEmail } from '../../shared/tcuEmail.ts'
 import type { WorkerEnv } from '../env.ts'
@@ -108,7 +108,10 @@ export async function requireUser(request: Request, env: WorkerEnv): Promise<Aut
     if (!data || !isRecord(data.claims)) return unauthorized()
     claims = data.claims
   } catch (error) {
-    return isAuthError(error) && !isAuthRetryableFetchError(error) ? unauthorized() : unavailable()
+    // A failed key fetch is returned above, not thrown. A throw here comes from
+    // importing the key or verifying the signature, for example an alg that
+    // does not match the signing key, so the token is refused.
+    return isAuthRetryableFetchError(error) ? unavailable() : unauthorized()
   }
 
   const { iss, aud, role, sub, is_anonymous: isAnonymous, email } = claims

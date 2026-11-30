@@ -88,6 +88,14 @@ describe('requireUser', () => {
     await expectRefusal(await requireUser(requestWith(await forger.sign(studentClaims(projectUrl))), env), 401, 'UNAUTHORIZED')
   })
 
+  it('refuses a token whose algorithm was switched from the signing key’s', async () => {
+    const { projectUrl, signer, env } = await setup()
+    // A real key ID, but RS256 against an EC key: importing the key fails.
+    const token = await signer.sign(studentClaims(projectUrl), { alg: 'RS256' })
+    await expectRefusal(await requireUser(requestWith(token), env), 401, 'UNAUTHORIZED')
+    expect(fetchedPaths()).toEqual(['/auth/v1/.well-known/jwks.json'])
+  })
+
   it.each(['', 'not-a-token', 'a.b', 'a.b.c', '%%%.%%%.%%%'])('refuses a malformed token %j', async (token) => {
     const { env } = await setup()
     await expectRefusal(await requireUser(requestWith(token), env), 401, 'UNAUTHORIZED')
