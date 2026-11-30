@@ -108,6 +108,31 @@ describe('Study session countdown', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toHaveProperty('disabled', false)
   })
 
+  it('requires a custom method after selecting Other and preserves the entered value', () => {
+    const initial = render(<Study />)
+    fireEvent.click(screen.getByRole('button', { name: '60 min' }))
+    const methods = screen.getByLabelText('Study method')
+    expect(screen.queryByLabelText('Custom study method')).toBeNull()
+    fireEvent.change(methods, { target: { value: 'other' } })
+    const custom = screen.getByLabelText('Custom study method')
+    expect(screen.getByRole('button', { name: 'Start' })).toHaveProperty('disabled', true)
+    fireEvent.change(custom, { target: { value: '   ' } })
+    expect(screen.getByRole('button', { name: 'Start' })).toHaveProperty('disabled', true)
+    fireEvent.change(custom, { target: { value: '  Concept mapping  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(screen.getByText('Study method: Concept mapping')).toBeDefined()
+    initial.unmount()
+
+    render(<Study />)
+    expect(screen.getByText('Study method: Concept mapping')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    fireEvent.click(screen.getByRole('button', { name: 'End session' }))
+    expect(screen.getByText('Concept mapping')).toBeDefined()
+    const frozen = JSON.parse(localStorage.getItem(STUDY_TIMER_STORAGE_KEY) ?? '{}')
+    expect(frozen).toMatchObject({ method: 'Concept mapping', ended: true })
+    expect(localStorage.getItem(`${STUDY_TIMER_STORAGE_KEY}:pending:${frozen.id}`)).toBe(JSON.stringify(frozen))
+  })
+
   it('restarts the original plan with the same method after a skip', () => {
     render(<Study />)
     startShortSession()

@@ -3,10 +3,10 @@ import { STUDY_TIMER_MAX_MINUTES, type StudyPeriod } from './studySchedule'
 const MINUTE_MS = 60_000
 
 export const STUDY_METHODS = ['Timed practice problems', 'Flashcards', 'Review notes', 'Teach it back'] as const
-export type StudyMethod = (typeof STUDY_METHODS)[number]
 
-export function readStudyMethod(value: unknown): StudyMethod | null {
-  return STUDY_METHODS.find((method) => method === value) ?? null
+export function readStudyMethod(value: unknown): string | null {
+  const method = typeof value === 'string' ? value.trim() : ''
+  return method || null
 }
 
 export type TimedStudyPeriod = { kind: StudyPeriod['kind']; durationMs: number }
@@ -16,12 +16,12 @@ export type StudyTimerSnapshot = {
   periods: TimedStudyPeriod[]
   elapsedMs: number
   ended: boolean
-  method: StudyMethod | null
+  method: string | null
   originalPeriods: TimedStudyPeriod[]
   runningSinceMs: number | null
 }
 
-export function createStudyTimer(id: string, plan: readonly StudyPeriod[], method: StudyMethod | null = null): StudyTimerSnapshot {
+export function createStudyTimer(id: string, plan: readonly StudyPeriod[], method: string | null = null): StudyTimerSnapshot {
   const periods = plan.map(({ kind, minutes }) => ({ kind, durationMs: minutes * MINUTE_MS }))
   return { id, periods, elapsedMs: 0, ended: false, method, originalPeriods: periods, runningSinceMs: null }
 }

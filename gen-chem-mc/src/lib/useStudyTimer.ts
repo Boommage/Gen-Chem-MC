@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { StudyPeriod } from './studySchedule'
-import { advanceStudyTimer, createStudyTimer, skipStudyBreak, type StudyMethod, type StudyTimerSnapshot } from './studyTimer'
+import { advanceStudyTimer, createStudyTimer, readStudyMethod, skipStudyBreak, type StudyTimerSnapshot } from './studyTimer'
 import { readStudyTimerCheckpoint, STUDY_TIMER_STORAGE_KEY, writeStudyTimerCheckpoint } from './studyTimerStorage'
 
 export { STUDY_TIMER_STORAGE_KEY } from './studyTimerStorage'
@@ -109,9 +109,10 @@ export function useStudyTimer() {
     return true
   }
 
-  function start(plan: readonly StudyPeriod[], method: StudyMethod) {
-    if (view.mode !== 'setup' || live.current) return false
-    return begin(createStudyTimer(crypto.randomUUID(), plan, method))
+  function start(plan: readonly StudyPeriod[], method: string) {
+    const selectedMethod = readStudyMethod(method)
+    if (view.mode !== 'setup' || live.current || !selectedMethod) return false
+    return begin(createStudyTimer(crypto.randomUUID(), plan, selectedMethod))
   }
 
   function pause() {

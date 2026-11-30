@@ -29,7 +29,7 @@ export function StudyTimerSession({ timer }: { timer: ReturnType<typeof useStudy
           <p role="status">Study history is unavailable. This result is pending in this browser.</p>
         )}
         <dl className="study-timer-totals">
-          <div><dt>Study method</dt><dd>{snapshot.method ?? 'Unspecified'}</dd></div>
+          <div><dt>Study method</dt><dd className="study-timer-method-value">{snapshot.method ?? 'Unspecified'}</dd></div>
           <div><dt>Total</dt><dd>{formatStudyClock(focusSeconds + breakSeconds)}</dd></div>
           <div><dt>Focus</dt><dd>{formatStudyClock(focusSeconds)}</dd></div>
           <div><dt>Break</dt><dd>{formatStudyClock(breakSeconds)}</dd></div>
@@ -56,7 +56,7 @@ export function StudyTimerSession({ timer }: { timer: ReturnType<typeof useStudy
         {formatStudyClock(Math.ceil(current.remainingMs / 1000))}
       </p>
       <p>Session remaining: {formatStudyClock(Math.ceil(progress.remainingMs / 1000))}</p>
-      <p>Study method: {snapshot.method ?? 'Unspecified'}</p>
+      <p className="study-timer-method-value">Study method: {snapshot.method ?? 'Unspecified'}</p>
       <div className="study-timer-actions">
         {running ? (
           <button className="study-timer-primary" type="button" onClick={pause}>Pause</button>
