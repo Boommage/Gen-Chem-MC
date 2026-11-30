@@ -14,8 +14,11 @@ interface Props {
 
 export default function ConversationList({ conversations, selectedId, loading, error, hasMore, onSelect, onNew, onMore, onRetry }: Props) {
   return <aside className="chat-history" aria-label="Chat history">
-    <div className="chat-history-heading"><h2>Your chats</h2><button type="button" className="suggestion-chip" onClick={onNew}>New chat</button></div>
-    <p className="chat-retention">Saved chats and images expire 14 days after the last saved message.</p>
+    <button type="button" className="chat-new-button" onClick={onNew}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New chat
+    </button>
+    <details className="chat-history-section" open>
+    <summary>Your chats<span aria-hidden="true">⌄</span></summary>
     {loading && <p role="status">Loading chats…</p>}
     {error && <div role="alert"><p>{error}</p><button type="button" className="suggestion-chip" disabled={loading} onClick={onRetry}>Retry history</button></div>}
     {!loading && !error && conversations.length === 0 && <p>No saved chats yet. Send your first message to start one.</p>}
@@ -26,5 +29,7 @@ export default function ConversationList({ conversations, selectedId, loading, e
       </button></li>)}
     </ul>
     {hasMore && <button type="button" className="suggestion-chip" disabled={loading} onClick={onMore}>More chats</button>}
+    </details>
+    <p className="chat-retention">Chats and images are kept for 14 days after your last message.</p>
   </aside>
 }

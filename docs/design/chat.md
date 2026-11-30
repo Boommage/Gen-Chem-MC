@@ -20,6 +20,10 @@ Manual rename/delete, persistent unsent drafts, and instructor access to chat co
 
 ## Components
 
+The Coach page uses the existing app sidebar for New chat and saved history. Your chats is a native collapsible details group; the shell can also collapse to a navigation rail. A generic SidebarContext exposes a DOM target, and SavedCoach portals its list into that target while keeping the single useConversations hook and pending work in the feature. The standalone test mount keeps an inline fallback. Collapse/expand preserves the draft and current conversation.
+
+The empty screen centers the greeting and multiline composer using Neocortex's existing palette and typography. Enter submits; Shift+Enter adds a line; composing an input-method sequence does not send prematurely. Once a chat starts, messages and the sticky composer replace the opening layout. Existing image, error/retry, Thinking and Markdown/math behavior remains in use.
+
 | Component | Responsibility |
 |---|---|
 | `src/features/chat/conversationsApi.ts` | Current student bearer token per call; runtime DTO validation; authenticated binary image reads. |

@@ -13,6 +13,8 @@ This branch combines the chat branch at `0e8067f` and Zan's sign-in branch at `6
 - A 401 on saved JSON or image requests calls the provider's signOut, clears private UI state and aborts requests. Concurrent failures sign out once. An aborted or old-account failure cannot sign out the next student.
 - Authentication-service and database 503s remain retryable without signing out. The student bearer survives the Vite proxy; the team token remains server-side.
 - The authenticated sidebar footer stays visible below 760 px, making the same account menu available on phones.
+- Coach history appears in the existing navigation sidebar, with a foldable Your chats list and a sidebar collapse/expand control. A generic SidebarContext supplies its DOM slot; the single chat-state hook stays in SavedCoach. Collapsing the sidebar does not discard the draft or cancel an in-flight turn.
+- The new-chat screen centers the greeting and multiline composer in Neocortex's existing colors. Enter sends, Shift+Enter inserts a newline, and image upload, Thinking, Retry and math rendering use the existing feature paths.
 
 The expected Supabase SDK dependency and pure `shared/tcuEmail.ts` addition are accepted in this coordinator integration. The shared interfaces remain unchanged.
 
@@ -71,7 +73,7 @@ The development project's public endpoints were checked on November 30: email si
 
 ## Verification and rollout
 
-Automated checks passed: 333 tests in 25 files, lint, backend TypeScript, frontend production build, and team Worker dry-run packaging. New integration tests exercise the actual AuthProvider with fake Auth transport and the deployed Worker composition with generated signing keys, real conversation SQL and isolated image storage. They cover login → history, student bearer propagation, 401 sign-out including images, 503 retry, pending-response abort, stale-account refusal, private image access and verified-owner isolation.
+Automated checks passed: 335 tests in 25 files, lint, backend TypeScript, frontend production build, and team Worker dry-run packaging. New integration tests exercise the actual AuthProvider with fake Auth transport and the deployed Worker composition with generated signing keys, real conversation SQL and isolated image storage. They cover login → history, student bearer propagation, 401 sign-out including images, 503 retry, pending-response abort, stale-account refusal, private image access and verified-owner isolation.
 
 The local browser fixture showed the actual AccountMenu at 320 px and successfully signed out. Victor created a real test account and reported successful sign-in, a live response, and retained chat history after refresh in the configured local application. Refresh currently selects New chat; saved conversations remain in the history list. This does not claim completed two-account/image/hosted smoke tests.
 
@@ -87,6 +89,14 @@ The test literals mentioned by PR #40's scanner alert are in a replaced Auth tra
 The rollout and admission items remain Partial in traceability. No estimate, client approval, real-account test, deployment, or retention-run evidence is invented.
 
 ## This machine's isolated session
+
+### VS Code preview mismatch
+
+On November 30 the preview on port 5173 was verified to serve a frontend without AuthProvider. Victor's terminal screenshot identifies `C:\Users\GuyBe\Gen-Chem-MC-1\gen-chem-mc`, whose clone is on main at `f797f82`. Port 5177 serves this integration checkout with the real provider. Changing COACH_API_URL only changes where that frontend forwards API calls; it does not switch branches or add missing UI code.
+
+In VS Code, use File → Open Folder and select `C:\Users\GuyBe\Documents\ChatGPT\MC Gen Chem\Auth-Chat-Integration`, then open `http://127.0.0.1:5177/coach` in the preview while this session runs. The source branch is `codex/auth-chat-integration`. This checkout's local API is on port 8788; the hosted team endpoint has not received the integration.
+
+### Local processes
 
 The prepared checkout is `Auth-Chat-Integration`, beside the existing worktrees. Its ignored local files contain the supplied public Supabase configuration. To avoid the team's other running servers, its Vite process uses port 5177 and its API process uses port 8788, with matching proxy configuration. These ports are specific to this checkout.
 

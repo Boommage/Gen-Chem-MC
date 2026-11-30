@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useContext, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import type { ImageAttachment } from '../../../shared/images'
 import type { SavedMessage } from '../../../shared/conversations'
 import { MAX_MESSAGE_CHARACTERS } from '../../../shared/coach'
 import { readImageFile } from '../../lib/imageAttachment'
 import CoachMessage from '../../components/CoachMessage'
-import PageHeader from '../../components/PageHeader'
+import { SidebarContext } from '../../components/SidebarContext'
 import { Icon } from '../../components/AppLayout'
 import ConversationList from './ConversationList'
 import type { ConversationsApi } from './conversationsApi'
@@ -43,6 +44,7 @@ function ChatPanel({ history }: { history: History }) {
   const [reading, setReading] = useState(false)
   const [editing, setEditing] = useState(false)
   const inputFile = useRef<HTMLInputElement | null>(null)
+  const composer = useRef<HTMLTextAreaElement | null>(null)
   const imageJob = useRef(0)
   const alive = useRef(true)
   const end = useRef<HTMLDivElement | null>(null)
@@ -50,6 +52,12 @@ function ChatPanel({ history }: { history: History }) {
   useEffect(() => { end.current?.scrollIntoView?.({ block: 'nearest' }) }, [chat.messages, chat.pending])
   const failed = chat.messages.at(-1)?.turnStatus === 'failed' ? chat.messages.findLast(message => message.role === 'user') : undefined
   const blocked = chat.pending || chat.loading || !!failed && !editing
+  const empty = !chat.messages.length && !chat.loading && !history.selectedId
+  useEffect(() => {
+    if (!composer.current) return
+    composer.current.style.height = 'auto'
+    composer.current.style.height = Math.min(180, Math.max(56, composer.current.scrollHeight)) + 'px'
+  }, [input])
 
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -96,13 +104,15 @@ function ChatPanel({ history }: { history: History }) {
     } finally { if (alive.current) setReading(false) }
   }
 
-  return <section className="coach-card chat-active" aria-label="Coach conversation">
-    <div className="card-privacy"><Icon name="lock" /><span>AI study coach · Saved privately to your account.</span></div>
-    <h2 className="chat-active-title">{history.conversations.find(conversation => conversation.id === history.selectedId)?.title ?? 'New chat'}</h2>
+  return <section className={'chat-active ' + (empty ? 'chat-empty' : 'chat-thread')} aria-label="Coach conversation">
+    <header className="chat-intro">
+      <h1 className="chat-active-title">{empty ? 'What would you like to work on?' : history.conversations.find(conversation => conversation.id === history.selectedId)?.title ?? 'New chat'}</h1>
+      {empty && <p className="chat-intro-subtitle">A little clarity. A thoughtful plan. A place to start.</p>}
+      <div className="card-privacy"><Icon name="lock" /><span>AI study coach · Saved privately to your account.</span></div>
+    </header>
     {chat.loading && <p role="status">Loading messages…</p>}
     {chat.cursor && <button type="button" className="suggestion-chip" disabled={chat.loading || chat.pending} onClick={history.moreMessages}>Older messages</button>}
-    <div className="conversation" role="log" aria-label="Conversation messages" aria-live="polite" aria-relevant="additions text">
-      {!chat.messages.length && !chat.loading && <div className="message-row coach"><span className="coach-avatar" aria-hidden="true" /><div className="message">What would you like to work through today?</div></div>}
+    <div className="conversation" role="log" aria-label="Conversation messages" aria-live="polite" aria-relevant="additions text" hidden={empty}>
       {chat.messages.map(message => <div key={message.id} className={'message-row ' + (message.role === 'user' ? 'student' : 'coach')}>
         {message.role === 'assistant' && <span className="coach-avatar" aria-hidden="true" />}
         {message.role === 'assistant' ? <CoachMessage content={message.content} /> : <div className="message">
@@ -125,33 +135,48 @@ function ChatPanel({ history }: { history: History }) {
         <button type="button" className="suggestion-chip" disabled={chat.pending || reading} onClick={() => { void edit() }}>Edit message</button>
       </> : <button type="button" className="suggestion-chip" disabled={chat.loading} onClick={history.refreshMessages}>Reload messages</button>}</div>
     </div>}
-    <div className="suggestions" aria-label="Suggested prompts">{suggestions.map(suggestion => <button type="button" className="suggestion-chip" key={suggestion} disabled={blocked} onClick={() => setInput(suggestion)}>{suggestion}</button>)}</div>
+    <div className="chat-composer-area">
     {imageError && <p className="attachment-error" role="alert">{imageError}</p>}
     {reading && <p role="status">Preparing image…</p>}
-    <form className="message-form image-message-form" onSubmit={send} aria-busy={chat.pending || reading}>
+    <form className="message-form image-message-form chat-composer" onSubmit={send} aria-busy={chat.pending || reading}>
       {image && <div className="attachment-preview"><img src={image.dataUrl} alt="Attachment preview" /><span>{image.name}</span>
         <button type="button" className="suggestion-chip" disabled={chat.pending} onClick={() => { imageJob.current++; setReading(false); setImage(null); setImageError(null) }}>Remove</button>
       </div>}
+      <textarea ref={composer} rows={2} className="message-input" aria-label="Message to coach" placeholder="Ask your study coach"
+        maxLength={MAX_MESSAGE_CHARACTERS} value={input} disabled={blocked} onChange={event => setInput(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            event.currentTarget.form?.requestSubmit()
+          }
+        }} />
       <div className="composer-row">
         <button type="button" className="attach-button" aria-label="Attach image" title="Attach a JPEG or PNG" disabled={blocked || reading} onClick={() => inputFile.current?.click()}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m4 17 5-5 4 4 3-3 5 5" /></svg>
         </button>
-        <input className="message-input" aria-label="Message to coach" placeholder="Share what you’re thinking..." maxLength={MAX_MESSAGE_CHARACTERS} value={input} disabled={blocked} onChange={event => setInput(event.target.value)} />
-        <button type="submit" className="send-button" disabled={blocked || reading || !input.trim() && !image}>{chat.pending ? 'Thinking…' : 'Send'}</button>
+        <span className="chat-composer-hint">Your study coach</span>
+        <button type="submit" className="send-button" disabled={blocked || reading || !input.trim() && !image}>{chat.pending ? 'Thinking…' : 'Send'}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+        </button>
       </div>
       <input type="file" ref={inputFile} accept="image/png,image/jpeg" aria-label="Choose a JPEG or PNG image" hidden disabled={blocked || reading} onChange={event => { void chooseImage(event) }} />
     </form>
+    {empty && <div className="suggestions" aria-label="Suggested prompts">{suggestions.map(suggestion => <button type="button" className="suggestion-chip" key={suggestion} disabled={blocked}
+      onClick={() => { setInput(suggestion); composer.current?.focus() }}>{suggestion}</button>)}</div>}
     <p className="attachment-help">Attach one JPEG or PNG up to 2 MB. Saved images are private and expire with the chat.</p>
+    </div>
   </section>
 }
 
 export default function SavedCoach() {
   const history = useConversations()
+  const sidebar = useContext(SidebarContext)
+  const conversationList = <ConversationList conversations={history.conversations} selectedId={history.selectedId} loading={history.listLoading} error={history.listError}
+    hasMore={!!history.listCursor} onSelect={history.select} onNew={history.newChat} onMore={history.moreConversations} onRetry={history.refreshList} />
   return <>
-    <PageHeader title="Coach" subtitle="A space to plan, reflect, and think through your approach." />
+    {sidebar && createPortal(conversationList, sidebar)}
     <div className="chat-workspace">
-      <ConversationList conversations={history.conversations} selectedId={history.selectedId} loading={history.listLoading} error={history.listError}
-        hasMore={!!history.listCursor} onSelect={history.select} onNew={history.newChat} onMore={history.moreConversations} onRetry={history.refreshList} />
+      {!sidebar && conversationList}
       <ChatPanel key={history.selectedId ?? 'new-' + history.draftVersion} history={history} />
     </div>
   </>

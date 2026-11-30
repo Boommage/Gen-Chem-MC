@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
 import AuthProvider from './features/auth/AuthProvider'
@@ -107,4 +107,39 @@ it('a private-image 401 signs out instead of merely showing an image error', asy
   await screen.findByLabelText('Email')
   expect(client.signOutLocal).toHaveBeenCalledTimes(1)
   expect(screen.queryByText('Private saved question')).toBeNull()
+})
+
+it('shows history in the shared sidebar and preserves a draft when the sidebar is collapsed', async () => {
+  render(<AuthProvider client={createTestAuthClient(session(STUDENT_A))}><App /></AuthProvider>)
+  const sidebar = await screen.findByRole('complementary', { name: 'App sidebar' })
+  await within(sidebar).findByRole('button', { name: /Private study chat/ })
+  expect(within(screen.getByRole('main')).queryByRole('complementary', { name: 'Chat history' })).toBeNull()
+  await screen.findByRole('heading', { name: 'What would you like to work on?' })
+  const input = screen.getByRole('textbox', { name: 'Message to coach' })
+  fireEvent.change(input, { target: { value: 'Keep this unsent draft' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+  expect(screen.getByRole('button', { name: 'Expand sidebar' }).getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByRole('button', { name: /Private study chat/ })).toBeNull()
+  expect((input as HTMLTextAreaElement).value).toBe('Keep this unsent draft')
+  expect(screen.getByRole('button', { name: /Account menu for/ })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }))
+  fireEvent.click(screen.getByRole('button', { name: /Private study chat/ }))
+  await screen.findByText('Private saved question')
+})
+
+it('Enter submits the multiline composer while Shift+Enter does not submit', async () => {
+  const gate = deferred<Response>()
+  const normal = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((path: string, init: RequestInit = {}) => init.method === 'POST' ? gate.promise : normal(path, init))
+  render(<AuthProvider client={createTestAuthClient(session(STUDENT_A))}><App /></AuthProvider>)
+  const input = await screen.findByRole('textbox', { name: 'Message to coach' })
+  expect(input.tagName).toBe('TEXTAREA')
+  fireEvent.change(input, { target: { value: 'First line\nSecond line' } })
+  fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })
+  expect(fetchMock.mock.calls.some(call => call[1]?.method === 'POST')).toBe(false)
+  fireEvent.keyDown(input, { key: 'Enter' })
+  await screen.findByRole('status', { name: 'Coach is thinking' })
+  const calls = fetchMock.mock.calls.filter(call => call[1]?.method === 'POST')
+  expect(calls).toHaveLength(1)
+  expect(JSON.parse(calls[0][1].body).firstTurn.content).toBe('First line\nSecond line')
 })
