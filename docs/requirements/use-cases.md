@@ -34,6 +34,7 @@ _Within one use case, `PRE-1`, `POST-1`, and the step numbers are local and may 
 | 2026-11-19 | 0.3 | Add use cases for `CHAT` area code | Giang Tran |
 | 2026-11-20 | 0.4 | Applied the client's answers to `BNCH`: the baseline assessment is mandatory, one-time, covers study habits and chemistry knowledge, and uses questions the instructor provides to the team. Revised `UC-BNCH-complete-baseline-assessment` and `UC-BNCH-view-baseline-results`; added `UC-BNCH-view-class-baseline-results` and `UC-BNCH-view-common-terms`; withdrew `UC-BNCH-retake-baseline-assessment`. | Amarachi Chiemela, Sam Shema |
 | 2026-11-29 | 0.5 | Specified `UC-ACCT-sign-in` and `UC-ACCT-sign-out` for the Supabase login increment: `@tcu.edu` email and password sign-in, required email verification, password reset deferred, and no baseline gate until `UC-BNCH-complete-baseline-assessment` is built. | Giang Tran, Aria |
+| 2026-11-29 | 0.6 | Design review of `UC-ACCT-sign-in` and `UC-ACCT-sign-out`: sign-in opens the requested page or the dashboard (step 8, 8a); added extension 1c (provider unreachable during restore); method-neutral email verification (7b1); stated the revocation window; cited `BR-student-information-confidentiality` as confirmed; filed `OI-ACCT-TCU-ONLY` and `OI-ACCT-BASELINE-GATE`. | Giang Tran, Aria |
 
 ---
 
@@ -935,7 +936,7 @@ No verified rule identifier specifically governs starting a new conversation.
 5. The system checks that both fields are filled in and that the email is a `@tcu.edu` address.
 6. The system sends the credentials to the identity provider and shows that sign-in is in progress.
 7. The identity provider confirms the credentials and returns a session.
-8. The system stores the session, shows the student as signed in, and opens Coach.
+8. The system stores the session, shows the student as signed in, and opens the page the student requested, or the dashboard.
 9. Use case ends.
 
 **Extensions:**
@@ -944,6 +945,8 @@ No verified rule identifier specifically governs starting a new conversation.
     - 1a1. The system restores the session without showing the sign-in page and continues at step 8.
 - **1b. The stored session has expired and cannot be refreshed:**
     - 1b1. The system clears the stored session and continues at step 2, explaining that the student needs to sign in again.
+- **1c. The identity provider is unreachable while the system restores a stored session:**
+    - 1c1. The system explains that sign-in is unavailable right now and offers to try again. It keeps the stored session so that a retry can restore it, and shows no private data until it does.
 - **5a. A field is empty:**
     - 5a1. The system marks the empty field, explains that it is required, and returns to step 3 without contacting the identity provider.
 - **5b. The email is not a `@tcu.edu` address:**
@@ -951,21 +954,22 @@ No verified rule identifier specifically governs starting a new conversation.
 - **7a. The email or password is wrong:**
     - 7a1. The system shows one message for both cases ("Email or password is incorrect") so it does not reveal which accounts exist, keeps the email field filled in, clears the password, and returns to step 3.
 - **7b. The email address has not been verified:**
-    - 7b1. The system explains that the student must confirm their email address first, using the link sent when they signed up, and returns to step 3.
+    - 7b1. The system explains that the student must confirm their email address first, using the verification email sent when they signed up, and returns to step 3.
 - **7c. The identity provider is unreachable or paused:**
     - 7c1. The system explains that sign-in is unavailable right now and offers to try again. Nothing is stored.
 - **7d. Too many failed attempts (the identity provider rate-limits the request):**
     - 7d1. The system explains that there have been too many attempts and asks the student to wait before trying again.
-- **8a. The student opened a protected page before signing in:**
-    - 8a1. After sign-in, the system opens the page the student originally requested instead of Coach.
+- **8a. The student did not request a specific page, or requested a page that does not exist:**
+    - 8a1. After sign-in, the system opens the dashboard.
 - **Any step after 8. The server rejects the student's access token (invalid, expired, or revoked):**
     - The system treats the student as signed out, clears private content from the screen, and continues at step 2.
+    - A revoked session is rejected once its access token expires. Until then, for at most the identity provider's default access-token lifetime (one hour), the server may still accept it.
 
 **Priority:** High. Saved chats (`UC-CHAT-*` saved-history work) can't be released without it.
 
 **Frequency of Use:** Roughly once per student per study session on a new device or after expiry. Sessions are restored automatically otherwise. Expect up to one class section signing in around the same time before a deadline or exam.
 
-**Business Rules:** `BR-student-information-confidentiality` (candidate, `OI-PRIVACY`). Restricting sign-in to `@tcu.edu` addresses is a team design decision pending client confirmation.
+**Business Rules:** `BR-student-information-confidentiality`. Restricting sign-in to `@tcu.edu` addresses is a team design decision pending client confirmation.
 
 **Associated Information:**
 
@@ -977,7 +981,7 @@ No verified rule identifier specifically governs starting a new conversation.
 
 - **Systemic failure:** Sign-in makes no durable change in the application. A failure at any step leaves the student signed out with nothing stored (POST-4).
 - **Security:** Satisfies `SEC-authentication`.
-- **Token verification:** The server verifies the access token's signature, issuer, expiry, and audience on every saved-data request, and requires a verified email. A user ID supplied by the client never establishes ownership.
+- **Token verification:** The server verifies the access token's signature, issuer, expiry, and audience on every saved-data request, and requires a verified email. A user ID supplied by the client never establishes ownership. Revocation takes effect when the access token expires, within the identity provider's default lifetime of one hour.
 - **Accessibility:** Labeled inputs, keyboard-only operation, and announced loading and error messages. The layout works at 320 px wide.
 - **Visual design:** Reuses the existing components, colors, fonts, and CSS conventions.
 
@@ -990,8 +994,8 @@ No verified rule identifier specifically governs starting a new conversation.
 
 **Open Issues:**
 
-- Confirm with Heidi that sign-in is limited to `@tcu.edu` addresses.
-- Skipping the baseline gate in this increment differs from the client's requirement that the baseline comes before general use. Record the impact and when the gate will be added.
+- Confirm with Heidi that sign-in is limited to `@tcu.edu` addresses (`OI-ACCT-TCU-ONLY`).
+- Skipping the baseline gate in this increment differs from the client's requirement that the baseline comes before general use. Record the impact and when the gate will be added (`OI-ACCT-BASELINE-GATE`).
 - How does `UC-ACCT-use-anonymously` (`OI-ANONYMITY`) relate to sign-in? Is anonymous use still in scope?
 - Instructor sign-in is not covered (`OI-INSTRUCTOR-SIGN-IN`).
 
@@ -1040,7 +1044,7 @@ No verified rule identifier specifically governs starting a new conversation.
 
 **Frequency of Use:** Occasional. Most students close the tab instead. More common on shared or lab computers.
 
-**Business Rules:** `BR-student-information-confidentiality` (candidate, `OI-PRIVACY`).
+**Business Rules:** `BR-student-information-confidentiality`.
 
 **Associated Information:**
 
