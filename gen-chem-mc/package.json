@@ -8,6 +8,7 @@
     "dev:api": "wrangler dev --ip 127.0.0.1 --port 8787",
     "dev:mock": "node backend/dev-mock.ts",
     "typecheck:api": "tsc -p tsconfig.backend.json",
+    "types:worker": "wrangler types worker-configuration.d.ts --env-interface CloudflareBindings",
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck:api && npm test && npm run build",
     "deploy:team": "wrangler deploy --env team",
@@ -19,6 +20,7 @@
     "node": ">=22.18.0"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "katex": "^0.18.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
