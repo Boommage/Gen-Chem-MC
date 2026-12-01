@@ -20,7 +20,8 @@ export type SignInResult =
 export type SignUpResult =
   | { ok: true; user: AuthUser }
   | { ok: false; reason: 'weak-password'; weakReasons: string[] }
-  | { ok: false; reason: 'already-registered' | 'unavailable' | 'rate-limited' | 'no-session' }
+  | { ok: false; reason: 'already-registered' | 'unavailable' | 'rate-limited' }
+  | { ok: false; reason: 'no-session' }
 
 // 'ended' means the identity provider refused the stored session and the SDK
 // removed it (sign-in 1b). 'unavailable' means it could not be reached and the

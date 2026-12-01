@@ -8,6 +8,12 @@ import type { SignInResult, SignUpResult } from './authClient'
 
 export type AuthNotice = 'signed-out' | 'session-ended' | null
 
+// What the create-account page hands to the sign-in page (sign-up 7a1, 7e1).
+export interface SignInHandoff {
+  email: string
+  notice: 'account-exists' | 'account-created'
+}
+
 export interface AuthInternalValue {
   notice: AuthNotice
   signingOut: boolean
