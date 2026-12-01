@@ -1,4 +1,4 @@
-import { createClient, isAuthError, isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
+import { createClient, isAuthError, isAuthRetryableFetchError, isAuthWeakPasswordError, type Session } from '@supabase/supabase-js'
 import type { AuthUser } from '../../../shared/auth'
 
 // The only browser module that imports the Supabase SDK (docs/design/acct.md).
@@ -7,9 +7,20 @@ import type { AuthUser } from '../../../shared/auth'
 
 export const AUTH_STORAGE_KEY = 'neocortex-auth'
 
+// Must match the Supabase project's minimum password length (acct.md setup
+// checklist). Code cannot keep the two in sync.
+export const MIN_PASSWORD_LENGTH = 8
+
 export type SignInResult =
   | { ok: true; user: AuthUser }
   | { ok: false; reason: 'invalid-credentials' | 'email-not-confirmed' | 'unavailable' | 'rate-limited' }
+
+// 'no-session' means the account was created but no session was returned
+// (sign-up 7e). 'weak-password' carries the provider's reasons (sign-up 7b).
+export type SignUpResult =
+  | { ok: true; user: AuthUser }
+  | { ok: false; reason: 'weak-password'; weakReasons: string[] }
+  | { ok: false; reason: 'already-registered' | 'unavailable' | 'rate-limited' | 'no-session' }
 
 // 'ended' means the identity provider refused the stored session and the SDK
 // removed it (sign-in 1b). 'unavailable' means it could not be reached and the
@@ -26,6 +37,7 @@ export type AuthChange =
 
 export interface AuthClient {
   signInWithPassword(email: string, password: string): Promise<SignInResult>
+  signUp(email: string, password: string): Promise<SignUpResult>
   restoreSession(): Promise<SessionResult>
   getAccessToken(): Promise<SessionResult>
   signOutLocal(): Promise<void>
@@ -64,6 +76,16 @@ function signInFailure(error: unknown): SignInResult {
   if (error.status === 429 || error.code === 'over_request_rate_limit') return { ok: false, reason: 'rate-limited' }
   if (error.code === 'email_not_confirmed') return { ok: false, reason: 'email-not-confirmed' }
   if (error.status !== undefined && error.status >= 400 && error.status < 500) return { ok: false, reason: 'invalid-credentials' }
+  return { ok: false, reason: 'unavailable' }
+}
+
+// Separate from signInFailure, which treats every 4xx as wrong credentials.
+function signUpFailure(error: unknown): SignUpResult {
+  if (!isAuthError(error) || isAuthRetryableFetchError(error)) return { ok: false, reason: 'unavailable' }
+  if (error.status === 429 || error.code === 'over_request_rate_limit') return { ok: false, reason: 'rate-limited' }
+  if (error.code === 'user_already_exists' || error.code === 'email_exists') return { ok: false, reason: 'already-registered' }
+  if (isAuthWeakPasswordError(error)) return { ok: false, reason: 'weak-password', weakReasons: [...error.reasons] }
+  // Anything else, for example signup_disabled, gets 7c's message.
   return { ok: false, reason: 'unavailable' }
 }
 
@@ -121,6 +143,20 @@ export function createAuthClient(options: AuthClientOptions): AuthClient & { dis
         return { ok: true, user: toUser(data.session) }
       } catch (error) {
         return signInFailure(error)
+      }
+    },
+
+    // UC-ACCT-sign-up steps 6-7. The SDK stores a returned session and emits
+    // SIGNED_IN before this resolves. No metadata and no redirect URL are sent.
+    async signUp(email, password) {
+      try {
+        const { data, error } = await supabase.auth.signUp({ email, password })
+        if (error) return signUpFailure(error)
+        if (!data.session) return { ok: false, reason: 'no-session' }
+        storedAtStartup = false
+        return { ok: true, user: toUser(data.session) }
+      } catch (error) {
+        return signUpFailure(error)
       }
     },
 

@@ -222,6 +222,64 @@ describe('signing in', () => {
     expect(probe()).toBe('authenticated:student.b@tcu.edu')
   })
 
+  it('refuses a sign-up while sign-out settles (sign-up settling)', async () => {
+    const client = createTestAuthClient(session(STUDENT_A))
+    client.signOutGate = deferred()
+    client.signUpResult = { ok: true, user: STUDENT_B }
+    const probe = mount(client)
+    await waitFor(() => expect(seen.auth.state.status).toBe('authenticated'))
+    act(() => { void seen.auth.signOut() })
+    expect(await seen.internal.signUp(STUDENT_B.email!, 'test-only-password')).toEqual({ ok: false, reason: 'unavailable' })
+    expect(client.signUp).not.toHaveBeenCalled()
+    expect(probe()).toBe('anonymous|signed-out|settling')
+  })
+
+  it('becomes authenticated with the new student and clears the notice after sign-up (sign-up step 8)', async () => {
+    const client = createTestAuthClient({ kind: 'ended' })
+    client.signUpResult = { ok: true, user: STUDENT_B }
+    const probe = mount(client)
+    await waitFor(() => expect(probe()).toBe('anonymous|session-ended'))
+    await act(async () => { await seen.internal.signUp(STUDENT_B.email!, 'test-only-password') })
+    expect(probe()).toBe('authenticated:student.b@tcu.edu')
+    expect(client.stored).toBe(true)
+  })
+
+  it('shows the new student once, whether SIGNED_IN or the sign-up result arrives first', async () => {
+    const client = createTestAuthClient({ kind: 'none' })
+    const pending = deferred<{ ok: true; user: typeof STUDENT_B }>()
+    client.signUpResult = pending
+    const renders: string[] = []
+    function Recorder() {
+      const { state } = useAuth()
+      renders.push(state.status === 'authenticated' ? `${state.user.id}` : state.status)
+      return null
+    }
+    render(<AuthProvider client={client}><Recorder /><Probe /></AuthProvider>)
+    await waitFor(() => expect(seen.auth.state.status).toBe('anonymous'))
+    let done!: Promise<unknown>
+    act(() => { done = seen.internal.signUp(STUDENT_B.email!, 'test-only-password') })
+    // The event arrives before the result, as with the SDK.
+    act(() => client.emit({ event: 'SIGNED_IN', user: STUDENT_B }))
+    const authenticatedRenders = renders.length
+    await act(async () => {
+      pending.resolve({ ok: true, user: STUDENT_B })
+      await done
+    })
+    expect(seen.auth.state).toEqual({ status: 'authenticated', user: STUDENT_B })
+    // The second arrival changed nothing, so nothing re-rendered.
+    expect(renders.length).toBe(authenticatedRenders)
+  })
+
+  it('stays anonymous with no event when the account is created without a session (sign-up 7e)', async () => {
+    const client = createTestAuthClient({ kind: 'none' })
+    client.signUpResult = { ok: false, reason: 'no-session' }
+    const probe = mount(client)
+    await waitFor(() => expect(probe()).toBe('anonymous'))
+    expect(await seen.internal.signUp(STUDENT_B.email!, 'test-only-password')).toEqual({ ok: false, reason: 'no-session' })
+    expect(probe()).toBe('anonymous')
+    expect(client.stored).toBe(false)
+  })
+
   it('follows a sign-in in another tab', async () => {
     const client = createTestAuthClient({ kind: 'none' })
     const probe = mount(client)

@@ -135,6 +135,22 @@ export default function AuthProvider({ children, client: suppliedClient }: AuthP
     return result
   }, [client, update])
 
+  // UC-ACCT-sign-up steps 6-8, mirroring signIn(). The SDK's SIGNED_IN for the
+  // same session may arrive first; whichever comes second changes nothing.
+  const signUp = useCallback<AuthInternalValue['signUp']>(async (email, password) => {
+    if (!client || signingOutRef.current) return { ok: false, reason: 'unavailable' }
+    const result = await client.signUp(email, password)
+    if (result.ok && !signingOutRef.current) {
+      const current = stateRef.current
+      if (current.status !== 'authenticated' || current.user.id !== result.user.id || current.user.email !== result.user.email) {
+        restoreRun.current += 1
+        setNotice(null)
+        update({ status: 'authenticated', user: result.user })
+      }
+    }
+    return result
+  }, [client, update])
+
   // Try again after sign-in 1c (1c1).
   const retry = useCallback(() => {
     if (!client || stateRef.current.status !== 'error') return
@@ -143,7 +159,7 @@ export default function AuthProvider({ children, client: suppliedClient }: AuthP
   }, [client, restore, update])
 
   const value = useMemo<AuthContextValue>(() => ({ state, getAccessToken, signOut }), [getAccessToken, signOut, state])
-  const internal = useMemo<AuthInternalValue>(() => ({ notice, signingOut, signIn, retry }), [notice, retry, signIn, signingOut])
+  const internal = useMemo<AuthInternalValue>(() => ({ notice, signingOut, signIn, signUp, retry }), [notice, retry, signIn, signUp, signingOut])
 
   return (
     <AuthContext.Provider value={value}>

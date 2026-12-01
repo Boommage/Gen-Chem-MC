@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import type { AuthUser } from '../../../shared/auth'
-import type { AuthChange, AuthClient, SessionResult, SignInResult } from './authClient'
+import type { AuthChange, AuthClient, SessionResult, SignInResult, SignUpResult } from './authClient'
 
 // Test-only fake of the auth client (8.2.10: fabricated users, replaced
 // Supabase transport). Each operation resolves when the test says so.
@@ -29,6 +29,7 @@ export function createTestAuthClient(initial: SessionResult = { kind: 'none' }) 
   const client = {
     restoreResults: [initial] as (SessionResult | Deferred<SessionResult>)[],
     signInResult: null as SignInResult | Deferred<SignInResult> | null,
+    signUpResult: null as SignUpResult | Deferred<SignUpResult> | null,
     tokenResult: null as SessionResult | null,
     signOutGate: null as Deferred<void> | null,
     get stored() { return stored },
@@ -41,6 +42,17 @@ export function createTestAuthClient(initial: SessionResult = { kind: 'none' }) 
     }),
     signInWithPassword: vi.fn(async (): Promise<SignInResult> => {
       const next = client.signInResult ?? { ok: false, reason: 'invalid-credentials' }
+      const result = 'promise' in next ? await next.promise : next
+      if (result.ok) {
+        stored = true
+        client.emit({ event: 'SIGNED_IN', user: result.user })
+      }
+      return result
+    }),
+    // Like the SDK, a returned session is stored and SIGNED_IN fires before
+    // the result resolves; any other outcome stores nothing and emits nothing.
+    signUp: vi.fn(async (): Promise<SignUpResult> => {
+      const next = client.signUpResult ?? { ok: false, reason: 'unavailable' }
       const result = 'promise' in next ? await next.promise : next
       if (result.ok) {
         stored = true

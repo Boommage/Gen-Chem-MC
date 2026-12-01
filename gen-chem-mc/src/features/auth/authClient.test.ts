@@ -164,6 +164,67 @@ describe('signing in', () => {
   })
 })
 
+describe('signing up', () => {
+  const weakPassword = (reasons: string[]): Responder => async () =>
+    Response.json({ error_code: 'weak_password', msg: 'test-only SDK message', weak_password: { reasons } }, { status: 422 })
+
+  it('stores the session and announces the student when the account is created (sign-up steps 6-8)', async () => {
+    respond = async () => Response.json(session(3600))
+    const { client, changes } = setup()
+    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: true, user: STUDENT })
+    expect(storage.getItem(AUTH_STORAGE_KEY)).not.toBeNull()
+    expect(changes).toContainEqual({ event: 'SIGNED_IN', user: STUDENT })
+    expect(requests.map((url) => url.pathname)).toEqual(['/auth/v1/signup'])
+    // No redirect URL is sent.
+    expect(requests[0].searchParams.get('redirect_to')).toBeNull()
+  })
+
+  it('sends only the email and password, with no user metadata', async () => {
+    let body: Record<string, unknown> = {}
+    respond = async (_, init) => {
+      body = JSON.parse(String(init?.body)) as Record<string, unknown>
+      return Response.json(session(3600))
+    }
+    const { client } = setup()
+    await client.signUp('student@tcu.edu', 'test-only-password')
+    expect(body).toMatchObject({ email: 'student@tcu.edu', password: 'test-only-password', data: {} })
+  })
+
+  it('reports an account created without a session, storing nothing and announcing nothing (sign-up 7e)', async () => {
+    respond = async () => Response.json(session(3600).user)
+    const { client, changes } = setup()
+    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: false, reason: 'no-session' })
+    expect(storage.length).toBe(0)
+    expect(changes).toEqual([])
+  })
+
+  it('maps a weak password to weak-password with the provider’s reasons (sign-up 7b)', async () => {
+    respond = weakPassword(['length', 'pwned'])
+    const { client } = setup()
+    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: false, reason: 'weak-password', weakReasons: ['length', 'pwned'] })
+    expect(storage.length).toBe(0)
+  })
+
+  it.each<[string, Responder, string]>([
+    ['user_already_exists', apiError(422, 'user_already_exists'), 'already-registered'],
+    ['email_exists', apiError(422, 'email_exists'), 'already-registered'],
+    ['a 429', apiError(429, 'over_request_rate_limit'), 'rate-limited'],
+    ['over_request_rate_limit without a 429', apiError(400, 'over_request_rate_limit'), 'rate-limited'],
+    ['a network failure', failNetwork, 'unavailable'],
+    ['a timeout', hang, 'unavailable'],
+    ['a 503', apiError(503), 'unavailable'],
+    ['a 500', apiError(500), 'unavailable'],
+    ['signup_disabled', apiError(422, 'signup_disabled'), 'unavailable'],
+    ['email_address_invalid', apiError(400, 'email_address_invalid'), 'unavailable'],
+  ])('maps %s to an application outcome and stores nothing (sign-up 7a, 7c, 7d)', async (_, responder, reason) => {
+    respond = responder
+    const { client, changes } = setup({ requestTimeoutMs: 50 })
+    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: false, reason })
+    expect(storage.length).toBe(0)
+    expect(changes).toEqual([])
+  })
+})
+
 describe('signing out', () => {
   it('ends the session with the provider and removes it (sign-out step 3)', async () => {
     store(session(3600))
