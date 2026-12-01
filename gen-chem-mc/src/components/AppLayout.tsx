@@ -29,10 +29,9 @@ interface AppLayoutProps {
   activeRoute: Route
   onNavigate: (route: Route) => void
   children: ReactNode
-  accountMenu?: ReactNode
 }
 
-export default function AppLayout({ activeRoute, onNavigate, children, accountMenu }: AppLayoutProps) {
+export default function AppLayout({ activeRoute, onNavigate, children }: AppLayoutProps) {
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -49,10 +48,10 @@ export default function AppLayout({ activeRoute, onNavigate, children, accountMe
           ))}
         </nav>
         <div className="sidebar-footer">
-          {accountMenu ?? <div className="profile-row">
+          <div className="profile-row">
             <span className="avatar" aria-hidden="true" />
             <span>Profile / Settings</span>
-          </div>}
+          </div>
           <p className="privacy-note">Your reflections are private by default.</p>
         </div>
       </aside>
