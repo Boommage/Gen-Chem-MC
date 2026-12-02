@@ -36,7 +36,7 @@ _Within one use case, `PRE-1`, `POST-1`, and the step numbers are local and may 
 | 2026-11-29 | 0.5 | Specified `UC-ACCT-sign-in` and `UC-ACCT-sign-out` for the Supabase login increment: `@tcu.edu` email and password sign-in, required email verification, password reset deferred, and no baseline gate until `UC-BNCH-complete-baseline-assessment` is built. | Giang Tran, Aria |
 | 2026-11-29 | 0.6 | Design review of `UC-ACCT-sign-in` and `UC-ACCT-sign-out`: sign-in opens the requested page or the dashboard (step 8, 8a); added extension 1c (provider unreachable during restore); method-neutral email verification (7b1); stated the revocation window; cited `BR-student-information-confidentiality` as confirmed; filed `OI-ACCT-TCU-ONLY` and `OI-ACCT-BASELINE-GATE`. | Giang Tran, Aria |
 | 2026-12-01 | 0.7 | Specified `UC-ACCT-sign-up`: `@tcu.edu` email and password with an 8-character minimum, signed in immediately. Email verification is off for this increment until an email provider is chosen (`OI-ACCT-EMAIL-VERIFICATION`); an already-registered address is reported (`OI-ACCT-SIGNUP-ENUMERATION`). Password reset and research consent deferred. | Giang Tran, Aria |
-| 2026-12-01 | 0.8 | Design review of `UC-ACCT-sign-up`: step 8 opens the requested page or the dashboard, as in sign-in; 5c1 keeps the passwords; replaced the reference to an unlisted password-reset use case with `OI-ACCT-EMAIL-VERIFICATION`. `UC-ACCT-sign-in` PRE-2, 7b, and the token-verification note apply only while Confirm email is on; the dashboard-accounts assumption is superseded. | Giang Tran, Aria |
+| 2026-12-01 | 0.8 | Design review of `UC-ACCT-sign-up`: step 8 opens Dashboard after successful sign-up; 5c1 keeps the passwords; replaced the reference to an unlisted password-reset use case with `OI-ACCT-EMAIL-VERIFICATION`. `UC-ACCT-sign-in` PRE-2, 7b, and the token-verification note apply only while Confirm email is on; the dashboard-accounts assumption is superseded. | Giang Tran, Aria |
 
 ---
 
@@ -938,7 +938,7 @@ No verified rule identifier specifically governs starting a new conversation.
 5. The system checks that both fields are filled in and that the email is a `@tcu.edu` address.
 6. The system sends the credentials to the identity provider and shows that sign-in is in progress.
 7. The identity provider confirms the credentials and returns a session.
-8. The system stores the session, shows the student as signed in, and opens the page the student requested, or the dashboard.
+8. The system stores the session, shows the student as signed in, and opens the dashboard.
 9. Use case ends.
 
 **Extensions:**
@@ -1092,7 +1092,7 @@ No verified rule identifier specifically governs starting a new conversation.
 5. The system checks that every field is filled in, the email is a `@tcu.edu` address, the password meets the rules, and both passwords match.
 6. The system sends the registration to the identity provider and shows that it is in progress.
 7. The identity provider creates the account and returns a session.
-8. The system stores the session, shows the student as signed in, and opens the page the student requested, or the dashboard.
+8. The system stores the session, shows the student as signed in, and opens the dashboard.
 9. Use case ends.
 
 **Extensions:**
