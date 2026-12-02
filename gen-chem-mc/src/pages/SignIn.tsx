@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { isTcuEmail, normalizeEmail } from '../../shared/tcuEmail'
 import type { SignInResult } from '../features/auth/authClient'
-import { useAuthInternal } from '../features/auth/authInternal'
+import { useAuthInternal, type SignInHandoff } from '../features/auth/authInternal'
 import '../features/auth/auth.css'
 
 type Failure = Extract<SignInResult, { ok: false }>['reason']
@@ -16,6 +16,9 @@ const FAILURE_MESSAGES: Record<Failure, string> = {
 const NOTICES = {
   'signed-out': 'You are signed out. Sign in to continue.',
   'session-ended': 'Your session ended. Sign in again.',
+  // Handed over from the create-account page (sign-up 7a1, 7e1).
+  'account-exists': 'Sign in with the password for this account.',
+  'account-created': 'Your account was created. Sign in to continue.',
 } as const
 
 interface FieldErrors {
@@ -23,11 +26,20 @@ interface FieldErrors {
   password?: string
 }
 
+interface SignInProps {
+  // From the create-account page: the email to prefill and a notice, which
+  // replaces the provider's signed-out or session-ended notice.
+  handoff?: SignInHandoff
+  // Switches to the create-account page (UC-ACCT-sign-up step 1).
+  onCreateAccount(): void
+}
+
 // UC-ACCT-sign-in steps 2-7. Rendered by RequireAuth in place of the app, so
 // the requested URL is kept for step 8.
-export default function SignIn() {
-  const { notice, signingOut, signIn } = useAuthInternal()
-  const [email, setEmail] = useState('')
+export default function SignIn({ handoff, onCreateAccount }: SignInProps) {
+  const { notice: providerNotice, signingOut, signIn } = useAuthInternal()
+  const notice = handoff?.notice ?? providerNotice
+  const [email, setEmail] = useState(handoff?.email ?? '')
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [failure, setFailure] = useState<Failure | null>(null)
@@ -68,7 +80,7 @@ export default function SignIn() {
           <span className="brand-mark" aria-hidden="true">N</span>
           <span className="brand-name" aria-hidden="true">Neocortex</span>
         </div>
-        <h1 className="auth-title">Sign in</h1>
+        <h1 className="auth-title" tabIndex={-1}>Sign in</h1>
         <p className="auth-subtitle">Use your TCU email address and password.</p>
 
         {notice && <p className="auth-notice" role="status">{NOTICES[notice]}</p>}
@@ -128,6 +140,12 @@ export default function SignIn() {
             {busy ? 'Signing in…' : signingOut ? 'Finishing sign-out…' : ''}
           </p>
         </form>
+
+        <p className="auth-switch">
+          New here?{' '}
+          {/* Disabled while signing in, as "Sign in instead" is while registering. */}
+          <button type="button" onClick={onCreateAccount} disabled={busy}>Create an account</button>
+        </p>
       </div>
     </main>
   )
