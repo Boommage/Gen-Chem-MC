@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { SidebarContext } from './SidebarContext'
 
 type Route = '/dashboard' | '/study' | '/coach' | '/progress'
@@ -34,38 +34,55 @@ interface AppLayoutProps {
 }
 
 export default function AppLayout({ activeRoute, onNavigate, children, accountMenu }: AppLayoutProps) {
-  const [collapsed, setCollapsed] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [sidebarSlot, setSidebarSlot] = useState<HTMLDivElement | null>(null)
-  const sidebarId = useId()
+  const panelId = useId()
+  const titleId = useId()
+  const sidebar = useRef<HTMLElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const pageTitle = navItems.find(item => item.route === activeRoute)?.label
+
   return (
     <SidebarContext.Provider value={sidebarSlot}>
-      <div className={'app-shell' + (collapsed ? ' sidebar-collapsed' : '')}>
-        <aside className="sidebar" id={sidebarId} aria-label="App sidebar">
+      <div className={`app-shell${expanded ? ' sidebar-expanded' : ''}`} onKeyDown={(event) => {
+        if (event.key === 'Escape' && expanded && !event.defaultPrevented && sidebar.current?.contains(event.target as Node)) {
+          setExpanded(false)
+          toggle.current?.focus()
+        }
+      }}>
+        <aside className="sidebar" ref={sidebar} aria-label="App sidebar">
           <div className="sidebar-header">
             <div className="brand" aria-label="Neocortex">
-              <span className="brand-mark">N</span>
-              <span className="brand-name">Neocortex</span>
+              <span className="brand-mark" aria-hidden="true">N</span>
+              <span className="brand-name" aria-hidden="true">Neocortex</span>
             </div>
-            <button className="sidebar-toggle" type="button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls={sidebarId}
-              onClick={() => setCollapsed(value => !value)}>
+            <button className="sidebar-toggle" ref={toggle} type="button"
+              aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+              title={expanded ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={expanded} aria-controls={panelId}
+              onClick={() => setExpanded(value => !value)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2" /><path d="M9 4v16" /></svg>
             </button>
           </div>
           <nav className="nav-list" aria-label="Primary navigation">
             {navItems.map((item) => (
               <button className={`nav-link${activeRoute === item.route ? ' active' : ''}`} type="button" key={item.route}
-                aria-label={item.label} title={collapsed ? item.label : undefined} aria-current={activeRoute === item.route ? 'page' : undefined} onClick={() => onNavigate(item.route)}>
+                aria-label={item.label} title={item.label} aria-current={activeRoute === item.route ? 'page' : undefined}
+                onClick={() => {
+                  onNavigate(item.route)
+                  setExpanded(true)
+                }}>
                 <Icon name={item.icon} />
-                <span className="nav-label">{item.label}</span>
               </button>
             ))}
           </nav>
-          <div className="sidebar-chat-slot" ref={setSidebarSlot} hidden={collapsed} />
+          <section className="sidebar-panel" id={panelId} aria-labelledby={titleId} hidden={!expanded}>
+            <h2 className="sidebar-page-title" id={titleId}>{pageTitle}</h2>
+            <div className="sidebar-chat-slot" ref={setSidebarSlot} />
+          </section>
           <div className={'sidebar-footer' + (accountMenu ? ' has-account' : '')}>
             {accountMenu ?? <div className="profile-row">
               <span className="avatar" aria-hidden="true" />
-              <span>Profile / Settings</span>
+              <span className="sidebar-profile-label">Profile / Settings</span>
             </div>}
             <p className="privacy-note">Your reflections are private by default.</p>
           </div>
