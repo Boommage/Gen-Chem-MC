@@ -39,3 +39,13 @@
 }
 .study-log-history li > div { display: grid; gap: 2px; min-width: 0; }
 .study-log-history span { color: var(--muted); font-size: 13px; }
+
+.study-log-card .study-log-delete { align-self: start; color: #8b382a; }
+.study-log-history li > .study-log-delete-confirmation {
+  flex-basis: 100%;
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--page-background);
+}
+.study-log-delete-confirmation p { margin: 4px 0; }
+.study-log-delete-confirmation .study-log-actions { margin-top: 8px; }
