@@ -148,3 +148,7 @@ Clarify section 8.2.2 so the API owns timestamps it generates and validates and 
 - **`OI-STUDY-METHODS`** — manual entry uses the timer's preset list and requires a label for Other. Decide how to group equivalent custom labels in the summary.
 - **`OI-LOG-DELETE-RETENTION`** — confirm physical deletion, any link to reflections, and how to prevent delayed or concurrent retries from recreating removed entries. Removal from the student's history and summary is required. The retention policy needs resolution before implementing deletion.
 - **`OI-LOG-TIMER-HANDOFF`** — coordinate timer checkpoint changes and decide whether there is any supported recovery path for older ownerless results. The first release does not automatically import those results.
+
+## December 1 integration correction
+
+Automatic timer submission is included in this increment, superseding the earlier deferral. Study owns the timer-history sidebar via SidebarContext; Coach shows chat history in the same slot. The existing Progress page retains Amarachi's manual-entry/deletion workflow. Both sources share the authenticated, owner-scoped study_sessions table. Timer records additionally carry endedAt, completed, plannedMs, focusIntervalMs, and breakIntervalMs (migration 0006). Manual records derive endedAt from start plus duration; completion and planned fields are null. Automatic timer retries use immutable same-ID payloads and cannot create duplicates. See time.md for the confirmed paused-recovery and ownerless-data discard decisions.

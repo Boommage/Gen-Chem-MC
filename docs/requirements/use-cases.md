@@ -983,11 +983,11 @@ No verified rule identifier specifically governs starting a new conversation.
 
 **Extensions:**
 
-- **1a. The student reopens the timer with a recoverable session.** The system restores a running session at its current position, including time elapsed while away. If the session ran out while away, the system continues at step 4. If the student had paused it, the system restores the paused position and offers the actions in 3b.
+- **1a. The student reopens the timer with a recoverable session.** The system restores the last saved position paused, excludes time while away, and offers Resume, Restart, and End session as in 3b.
 - **1b. The student returns while a finalized session is awaiting save.** The system offers to retry the save with the frozen totals. For a normally completed session, retry rejoins step 5. For an early-ended session, retry rejoins step 4 of `UC-TIME-abandon-study-session`.
 - **3a. The student skips an active break.** The system starts focus immediately and converts the unused part of the break to focus, preserving the selected total. Time already spent on the break remains break time. The flow continues at step 3.
 - **3b. The student pauses.** The system freezes both clocks and offers **Resume**, **Restart**, and **End session**. Resume continues at step 3 from the paused position. Restart follows 3d. End session invokes `UC-TIME-abandon-study-session`. Paused time is excluded.
-- **3c. The connection is temporarily lost.** The timer stays in its current running or paused state and the flow continues at step 3. The position must satisfy `ROB-study-session`.
+- **3c. The connection is temporarily lost.** The system pauses the timer and offers Resume after connection returns. Time spent disconnected is excluded. The position must satisfy `ROB-study-session`.
 - **3d. The student selects Restart while paused.** The system starts a new attempt from the beginning of the original schedule with the same study method. The previous unfinished attempt does not create a log entry. The flow returns to step 2.
 - **5a. Saving fails.** The system reports the failure and retains the finalized totals. The student can retry step 5 for the same session. A retry cannot create a duplicate record.
 
