@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { SidebarContext } from './SidebarContext'
 
 type Route = '/dashboard' | '/study' | '/coach' | '/progress'
 type IconName = 'dashboard' | 'study' | 'coach' | 'progress' | 'bell' | 'lock'
@@ -29,42 +30,57 @@ interface AppLayoutProps {
   activeRoute: Route
   onNavigate: (route: Route) => void
   children: ReactNode
+  accountMenu?: ReactNode
 }
 
-export default function AppLayout({ activeRoute, onNavigate, children }: AppLayoutProps) {
+export default function AppLayout({ activeRoute, onNavigate, children, accountMenu }: AppLayoutProps) {
+  const [collapsed, setCollapsed] = useState(false)
+  const [sidebarSlot, setSidebarSlot] = useState<HTMLDivElement | null>(null)
+  const sidebarId = useId()
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand" aria-label="Neocortex">
-          <span className="brand-mark">N</span>
-          <span className="brand-name">Neocortex</span>
-        </div>
-        <nav className="nav-list" aria-label="Primary navigation">
-          {navItems.map((item) => (
-            <button className={`nav-link${activeRoute === item.route ? ' active' : ''}`} type="button" key={item.route} aria-current={activeRoute === item.route ? 'page' : undefined} onClick={() => onNavigate(item.route)}>
-              <Icon name={item.icon} />
-              {item.label}
+    <SidebarContext.Provider value={sidebarSlot}>
+      <div className={'app-shell' + (collapsed ? ' sidebar-collapsed' : '')}>
+        <aside className="sidebar" id={sidebarId} aria-label="App sidebar">
+          <div className="sidebar-header">
+            <div className="brand" aria-label="Neocortex">
+              <span className="brand-mark">N</span>
+              <span className="brand-name">Neocortex</span>
+            </div>
+            <button className="sidebar-toggle" type="button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls={sidebarId}
+              onClick={() => setCollapsed(value => !value)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2" /><path d="M9 4v16" /></svg>
             </button>
-          ))}
-        </nav>
-        <div className="sidebar-footer">
-          <div className="profile-row">
-            <span className="avatar" aria-hidden="true" />
-            <span>Profile / Settings</span>
           </div>
-          <p className="privacy-note">Your reflections are private by default.</p>
-        </div>
-      </aside>
-      <main className="main-area">
-        <header className="topbar">
-          <span className="course-label">CHEM 101 · Fall term</span>
-          <div className="topbar-actions">
-            <button className="notification-button" type="button" aria-label="Notifications"><Icon name="bell" /></button>
-            <span className="avatar" aria-label="Profile" />
+          <nav className="nav-list" aria-label="Primary navigation">
+            {navItems.map((item) => (
+              <button className={`nav-link${activeRoute === item.route ? ' active' : ''}`} type="button" key={item.route}
+                aria-label={item.label} title={collapsed ? item.label : undefined} aria-current={activeRoute === item.route ? 'page' : undefined} onClick={() => onNavigate(item.route)}>
+                <Icon name={item.icon} />
+                <span className="nav-label">{item.label}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="sidebar-chat-slot" ref={setSidebarSlot} hidden={collapsed} />
+          <div className={'sidebar-footer' + (accountMenu ? ' has-account' : '')}>
+            {accountMenu ?? <div className="profile-row">
+              <span className="avatar" aria-hidden="true" />
+              <span>Profile / Settings</span>
+            </div>}
+            <p className="privacy-note">Your reflections are private by default.</p>
           </div>
-        </header>
-        <div className="page-content">{children}</div>
-      </main>
-    </div>
+        </aside>
+        <main className={'main-area' + (activeRoute === '/coach' ? ' coach-main' : '')}>
+          <header className="topbar">
+            <span className="course-label">CHEM 101 · Fall term</span>
+            <div className="topbar-actions">
+              <button className="notification-button" type="button" aria-label="Notifications"><Icon name="bell" /></button>
+              <span className="avatar" aria-label="Profile" />
+            </div>
+          </header>
+          <div className="page-content">{children}</div>
+        </main>
+      </div>
+    </SidebarContext.Provider>
   )
 }
