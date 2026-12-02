@@ -49,7 +49,7 @@
 .chat-image-unavailable { display: block; margin-bottom: 10px; font-size: 14px; }
 @media (max-width: 760px) {
   .coach-main { padding: 20px 16px 0; }
-  .chat-workspace { min-height: calc(100dvh - 280px); }
+  .chat-workspace { min-height: calc(100dvh - 80px); }
   .chat-empty { padding: 44px 0 56px; }
   .chat-empty .chat-active-title { font-size: 31px; }
   .chat-intro-subtitle { font-size: 14px; }
