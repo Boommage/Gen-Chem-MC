@@ -10,6 +10,11 @@ export interface ManualStudySession {
 
 export interface StudySession extends Omit<ManualStudySession, 'source'> {
   source: 'manual' | 'timer'
+  endedAt?: string | null
+  completed?: boolean | null
+  plannedMs?: number | null
+  focusIntervalMs?: number | null
+  breakIntervalMs?: number | null
   focusMs: number | null
   breakMs: number | null
 }

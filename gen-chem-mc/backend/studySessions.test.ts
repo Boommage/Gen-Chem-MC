@@ -21,7 +21,7 @@ const app = createAppHandler({
 let storage: ReturnType<typeof testDatabase>
 beforeEach(() => {
   storage = testDatabase()
-  for (const migration of ['0004_study_sessions', '0005_study_session_deletion']) {
+  for (const migration of ['0004_study_sessions', '0005_study_session_deletion', '0006_timer_history']) {
     storage.sqlite.exec(readFileSync(new URL('../migrations/' + migration + '.sql', import.meta.url), 'utf8'))
   }
 })
@@ -123,5 +123,33 @@ describe('study session deletion', () => {
     storage.setFault()
     expect((await request('DELETE', undefined, 'a', path)).status).toBe(204)
     expect(await (await request('GET', undefined, 'a')).json()).toEqual({ sessions: [] })
+  })
+})
+
+describe('automatic timer history', () => {
+  const timer = { ...entry, source: 'timer', method: 'Flashcards',
+    startedAt: '2020-10-01T23:00:00.000Z', endedAt: '2020-10-01T23:03:15.000Z',
+    totalMs: 180000, focusMs: 120000, breakMs: 60000, plannedMs: 180000,
+    focusIntervalMs: 60000, breakIntervalMs: 60000, completed: true }
+  it('stores exact start/end, schedule and completion once, with owner isolation', async () => {
+    const first = await request('POST', timer, 'a')
+    expect(first.status).toBe(201)
+    const saved = await first.json()
+    expect(saved).toMatchObject(timer)
+    expect((await request('POST', timer, 'a')).status).toBe(200)
+    expect((await request('POST', { ...timer, completed: false }, 'a')).status).toBe(400)
+    expect(await (await request('GET', undefined, 'b')).json()).toEqual({ sessions: [] })
+    expect((await request('POST', { ...timer, owner_id: 'a' }, 'b')).status).toBe(201)
+    expect(storage.sqlite.prepare('SELECT COUNT(*) AS n FROM study_sessions').get()).toMatchObject({ n: 2 })
+  })
+  it('records an early end including a zero-duration attempt without marking it complete', async () => {
+    const early = { ...timer, totalMs: 0, focusMs: 0, breakMs: 0, completed: false }
+    expect((await request('POST', early, 'a')).status).toBe(201)
+    expect(await (await request('GET', undefined, 'a')).json()).toMatchObject({
+      sessions: [{ completed: false, totalMs: 0, endedAt: early.endedAt }]
+    })
+    expect((await request('POST', { ...early, endedAt: '2020-10-01T22:00:00Z' }, 'b')).status).toBe(400)
+    expect((await request('POST', { ...timer, focusMs: 1 }, 'b')).status).toBe(400)
+    expect((await request('POST', { ...timer, endedAt: new Date(Date.now() + 60000).toISOString() }, 'b')).status).toBe(400)
   })
 })
