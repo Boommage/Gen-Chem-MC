@@ -5,9 +5,9 @@
 **Area:** `UC-BNCH`
 
 > **Realizes:** `UC-BNCH-complete-baseline-assessment`. No `FR-BNCH-*` requirement exists.
-> **Depends on:** `FEAT-benchmark-quiz`; `BR-student-information-confidentiality`; `BR-no-content-teaching`; `SEC-authentication`; `SEC-student-isolation`; `SEC-instructor-visibility` (the stored name-sharing choice); `ROB-invalid-data`; `USE-study-plan`; `USE-accessibility`; `UC-ACCT-sign-in` (a verified student).
+> **Depends on:** `FEAT-benchmark-quiz`; `BR-student-information-confidentiality`; `BR-no-content-teaching`; `SEC-authentication`; `SEC-student-isolation`; `SEC-instructor-visibility` (the stored name-sharing choice); `ROB-invalid-data`; `USE-study-plan`; `USE-accessibility`; `UC-ACCT-sign-in` and `UC-ACCT-sign-up` (a verified student whose profile is complete).
 > **See:** [use cases](../requirements/use-cases.md#uc-bnch-complete-baseline-assessment-the-student-completes-a-baseline-assessment), [business rules](../requirements/business-rules.md), [architecture-of-record](architectural-design.md) (5.2, 6.2, 8.1, 8.2), [team guide](auth-chat-team-guide.md), [account design](acct.md)
-> **Designed against:** `main` at `f797f82`; shared foundation `codex/auth-chat-foundation` at `f2864e9` (unmerged); sign-in `feat/acct-sign-in` at `6653699` (unmerged); chat `codex/chat-history` at `0e8067f` (unmerged). This design consumes the foundation's frozen interfaces (`AuthUser`, `apiRequest`, the `{ error: { code, message } }` envelope, `AppHandlers`) and changes none of them. It adds one route family to `backend/app.ts`, which Victor applies.
+> **Designed against:** `main` at `f797f82`, updated to `8375e01` (2026-12-02), which includes the merged foundation (#36), sign-in and sign-out (#40), sign-up (#48), saved chats (#37, #42), and the study log (#41, #49). This design uses their interfaces (`AuthUser`, `apiRequest`, the `{ error: { code, message } }` envelope, `requireUser`) and changes none of them. It adds one route family to `backend/app.ts`, which Victor applies.
 > **Supersedes:** [design-of-record.md](design-of-record.md), the earlier study-habits-only design.
 
 ---
@@ -98,14 +98,13 @@ Paths are under `gen-chem-mc/`.
 - **`src/features/baseline/BaselineAssessment.tsx`** (new): the explanation (2), the name-sharing choice (3, 4), one question at a time with "Question N of M" (6 to 9), back navigation (7c), review with change links (10, 10a), and submit with a busy state (11, 11a). Answers live only in component state until submitted. Built on `PageHeader`, the existing tokens and buttons, and the 760 px breakpoint.
 - **`src/features/baseline/baselineApi.ts`** (new): `getBaseline(token)` and `submitBaseline(token, body)` through `apiRequest`.
 - **`src/features/baseline/baseline.css`** (new): `baseline-` selectors only.
-- **`migrations/0004_baseline.sql`** (new; Victor and DJ own `migrations/` and set the number): the three tables below.
+- **`migrations/0007_baseline.sql`** (new; Victor and DJ own `migrations/` and set the number; 0007 is the next free number on `8375e01`): the three tables below.
 - **Reused unchanged:** `shared/api.ts`, `shared/auth.ts`, `backend/http.ts`, `backend/env.ts`, `src/lib/api.ts`, `RequireAuth`, `AppLayout`, `PageHeader`.
 
 **Coordinator patch (Victor applies):**
 
-- `backend/app.ts`: route `/api/baseline` through the same team-token, bearer, and `requireUser` checks as `/api/conversations`, then call `handleBaseline`. A thrown error returns `BASELINE_UNAVAILABLE` (503).
-- `AppHandlers`: add `handleBaseline` next to `handleConversations`.
-- `App.tsx`: inside `RequireAuth`, wrap the shell in `<BaselineGate>`.
+- `backend/app.ts`: route `/api/baseline` the way `/api/study-sessions` is routed: through the same team-token, bearer, and `requireUser` checks, then call `handleBaseline` imported from `backend/baseline/routes.ts`. A missing token says "Sign in to take the baseline assessment." and a thrown error returns `BASELINE_UNAVAILABLE` (503). `AppHandlers` is unchanged.
+- `App.tsx`: inside `RequireAuth`, wrap the shell in `<BaselineGate>`. `RequireAuth` renders `CompleteProfile` until the student has a first and last name, so the gate runs after that step, including straight after sign-up (`UC-ACCT-sign-up` step 8 opens the Dashboard, which the gate replaces while the assessment is required).
 - `wrangler.jsonc`: add the `BASELINE_GATE` variable, `"off"` in every environment until the setup checklist is done.
 
 ## Sequence
@@ -193,7 +192,7 @@ Messages are written for the student and never include an exception's text (8.2.
 
 ## Data model
 
-New tables in `migrations/0004_baseline.sql`, following `0001_conversations.sql`: text IDs, `user_id` is the verified Supabase subject, timestamps are ISO 8601 UTC from the Worker clock (8.2.2), and every row carries its owner and created and updated times (8.2.9).
+New tables in `migrations/0007_baseline.sql`, following `0001_conversations.sql`: text IDs, `user_id` is the verified Supabase subject, timestamps are ISO 8601 UTC from the Worker clock (8.2.2), and every row carries its owner and created and updated times (8.2.9).
 
 ```mermaid
 erDiagram
@@ -246,14 +245,14 @@ erDiagram
 Before `BASELINE_GATE` is set to `"on"` in any environment:
 
 - [ ] The instructor's question set is in `questions.ts` as a new version and is `CURRENT_VERSION` (`OI-BNCH-QUESTIONS`). The sample set is never gated on in production.
-- [ ] `0004_baseline.sql` is applied to that environment's D1 database.
+- [ ] `0007_baseline.sql` is applied to that environment's D1 database.
 - [ ] The client has agreed when the gate goes on (`OI-ACCT-BASELINE-GATE`).
 
 ## Dependencies on other teams
 
 - **Coordinator (Victor):** the coordinator patch above, the migration number, and the `wrangler.jsonc` variable. The BNCH build PR includes the patch for him to apply.
 - **Login (Giang and Aria):** `RequireAuth` must render its children only when authenticated, and a 401 from `apiRequest` must end in the sign-in page (their design already does both).
-- **Build order:** the BNCH backend and page can be built and tested now against the frozen interfaces with a fake user and a fake D1. Wiring them in waits for the foundation and sign-in branches to merge.
+- **Build order:** nothing blocks the build. The foundation, sign-in, sign-up, and the D1 binding are on `main`; the build PR adds the BNCH files and the coordinator patch for Victor.
 
 ## Tests
 
@@ -309,6 +308,5 @@ When `OI-BNCH-COACH-USE` is answered: read the student's `baseline_topic_scores`
 
 **Risks accepted:**
 
-- The build cannot be wired in until the foundation and sign-in branches merge; it is built and tested against their frozen interfaces meanwhile.
 - Without the instructor's questions, demonstrations use the sample set.
 - A student whose session ends mid-assessment loses their unsubmitted answers (12b).

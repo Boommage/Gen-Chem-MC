@@ -35,7 +35,10 @@ _Within one use case, `PRE-1`, `POST-1`, and the step numbers are local and may 
 | 2026-11-20 | 0.4 | Applied the client's answers to `BNCH`: the baseline assessment is mandatory, one-time, covers study habits and chemistry knowledge, and uses questions the instructor provides to the team. Revised `UC-BNCH-complete-baseline-assessment` and `UC-BNCH-view-baseline-results`; added `UC-BNCH-view-class-baseline-results` and `UC-BNCH-view-common-terms`; withdrew `UC-BNCH-retake-baseline-assessment`. | Amarachi Chiemela, Sam Shema |
 | 2026-11-29 | 0.5 | Specified `UC-ACCT-sign-in` and `UC-ACCT-sign-out` for the Supabase login increment: `@tcu.edu` email and password sign-in, required email verification, password reset deferred, and no baseline gate until `UC-BNCH-complete-baseline-assessment` is built. | Giang Tran, Aria |
 | 2026-11-29 | 0.6 | Design review of `UC-ACCT-sign-in` and `UC-ACCT-sign-out`: sign-in opens the requested page or the dashboard (step 8, 8a); added extension 1c (provider unreachable during restore); method-neutral email verification (7b1); stated the revocation window; cited `BR-student-information-confidentiality` as confirmed; filed `OI-ACCT-TCU-ONLY` and `OI-ACCT-BASELINE-GATE`. | Giang Tran, Aria |
-| 2026-11-30 | 0.7 | Design review of `UC-BNCH-complete-baseline-assessment`: the coach's use of the baseline moved out of step 14 into a follow-up awaiting `OI-BNCH-COACH-USE`; extension 12b no longer keeps unsubmitted answers; added extension 12d (a retired question set); linked the new [BNCH design](../design/bnch.md). | Amarachi Chiemela, Sam Shema |
+| 2026-12-01 | 0.7 | Specified `UC-ACCT-sign-up`: `@tcu.edu` email and password with an 8-character minimum, signed in immediately. Email verification is off for this increment until an email provider is chosen (`OI-ACCT-EMAIL-VERIFICATION`); an already-registered address is reported (`OI-ACCT-SIGNUP-ENUMERATION`). Password reset and research consent deferred. | Giang Tran, Aria |
+| 2026-12-01 | 0.8 | Design review of `UC-ACCT-sign-up`: step 8 opens Dashboard after successful sign-up; 5c1 keeps the passwords; replaced the reference to an unlisted password-reset use case with `OI-ACCT-EMAIL-VERIFICATION`. `UC-ACCT-sign-in` PRE-2, 7b, and the token-verification note apply only while Confirm email is on; the dashboard-accounts assumption is superseded. | Giang Tran, Aria |
+| 2026-12-01 | 0.9 | Victor requires first/last names at sign-up and completion of missing names on the next sign-in/session restore; Dashboard uses the signed-in student's first name. Navigation, image input and password visibility behavior clarified below. | Victor |
+| 2026-12-02 | 0.10 | Design review of `UC-BNCH-complete-baseline-assessment`: the coach's use of the baseline moved out of step 14 into a follow-up awaiting `OI-BNCH-COACH-USE`; extension 12b no longer keeps unsubmitted answers; added extension 12d (a retired question set); linked the new [BNCH design](../design/bnch.md). | Amarachi Chiemela, Sam Shema |
 
 ---
 
@@ -140,6 +143,7 @@ The four active `BNCH` use cases, the `CHAT` use cases with a heading in Section
 - The instructor use cases `UC-BNCH-view-class-baseline-results` and `UC-BNCH-view-common-terms` need instructor sign-in, which no account use case covers yet (`OI-INSTRUCTOR-SIGN-IN`).
 - `UC-CHAT-resume-conversation` requires persisted chat-history storage. `UC-CHAT-share-problem-image` accepts JPEG or PNG images up to 2 MB, 4096 px on either side, and 12 MP; no more than two images are retained in recent context.
 - `UC-GRND-add-course-material` depends on `AS-training-data`. `UC-TIME-run-study-session` must restore state after refresh (`ROB-study-session`). `UC-LOG-view-study-history` must show a saved session within two seconds (`PER-study-log`).
+- The former branch draft `UC-STDY-use-pomodoro-timer` is superseded by the three `TIME` use cases in the inventory.
 - `UC-LOG-log-study-session` awaits `OI-STUDY-METHODS`. `UC-REFL-reflect-after-assessment` uses self-reported results because D2L grade import is postponed.
 - Account use cases also depend on the stated security and consent decisions: `SEC-authentication`, `SEC-grade-consent`, `BR-student-information-confidentiality`, and the applicable `OI-*` entries. `UC-GAME-view-class-leaderboard` additionally requires confirmation of `BR-leaderboard-professor-only`.
 
@@ -690,8 +694,8 @@ Estimated several times per study session, especially during homework and exam p
 1. The student opens the chat interface.
 2. The system displays the conversation and image-attachment control.
 3. The student selects the image-attachment control.
-4. The system opens the supported file-selection interface.
-5. The student selects an image containing a chemistry problem.
+4. The system shows an image chooser with file browsing and a drag-and-drop area.
+5. The student selects or drops an image containing a chemistry problem. Pasting an image into the composer follows the same validation and preview flow.
 6. The system validates the image file type and size.
 7. The system displays an attachment preview.
 8. The student submits the image with optional text.
@@ -800,10 +804,10 @@ Estimated one to several times per study session for students using printed or h
 
 **Trigger:** The student selects the option to start a new conversation.
 
-**Description:** The student starts a separate conversation with the AI coach without carrying previous messages into the new conversation's active context.
+**Description:** The signed-in student starts a separate saved conversation without carrying previous messages into its model context. Confirmed by Victor on November 27, 2026: discard unsent drafts on chat changes, let in-flight replies finish in their original chats, and let Gemma generate chat titles.
 
 ### Preconditions
-- **PRE-1.** The student can access the chat interface.
+- **PRE-1.** The student has an authenticated account and can access the saved-chat interface.
 - **PRE-2.** The interface provides an enabled new-conversation option.
 
 ### Postconditions
@@ -815,14 +819,15 @@ Estimated one to several times per study session for students using printed or h
 ### Main Success Scenario
 1. The student opens the chat interface.
 2. The system displays the active conversation or an empty chat.
-3. The student selects "New Conversation."
+3. The student opens the Coach sidebar panel if needed and selects "New chat."
 4. The system initializes a new conversation state separate from the previous one.
 5. The system clears previous messages from the active chat display.
 6. The system displays an empty conversation and message input.
 7. The student enters a new chemistry question or problem.
-8. The system validates the input and sends it to the AI service without previous conversation messages as active context.
-9. The AI coaching service generates a response.
-10. The system displays the response in the new conversation.
+8. The system validates the input and atomically saves the owned conversation, pending turn, user message, and attachment metadata on first submission. Empty chats create no database record. Image bytes must be saved before requesting coaching for that image.
+9. The AI coaching service generates a response without previous conversation messages as active context.
+10. The system saves the accepted reply before displaying it. Gemma generates a short title; title failure leaves the usable fallback "New chat".
+11. The conversation becomes available in the student's history. It and its images expire fourteen days after its last saved message.
 
 ### Extensions
 **3a. Current conversation already empty — Alternative flow**
@@ -831,13 +836,15 @@ Estimated one to several times per study session for students using printed or h
 - **3a3.** The flow rejoins at step 6.
 
 **3b. Unsent text exists — Alternative flow**
-- **3b1.** The system detects an unsent draft.
-- **3b2.** The system follows the configured draft-handling policy.
-- **3b3.** If confirmation is required, the system asks whether to discard the draft.
-- **3b4.** If the student cancels, the system keeps the current conversation and ends the use case.
-- **3b5.** If the student confirms, the flow rejoins at step 4.
+- **3b1.** The system discards unsent text and image selections without confirmation.
+- **3b2.** The flow rejoins at step 4. Previously saved messages are retained.
+
+**3c. A response is running — Alternative flow**
+- **3c1.** The student may still start a new chat or select another saved chat.
+- **3c2.** The response continues and is saved only in its original conversation. It cannot replace the selected chat's contents.
 
 **4a. Conversation initialization fails — Exception**
+- Conversation IDs are prepared on first submission at step 8. A local ID-preparation failure preserves the draft and current saved conversation before any request is sent.
 - **4a1.** The system detects initialization failure.
 - **4a2.** The system displays an error.
 - **4a3.** The system preserves the existing conversation where possible.
@@ -856,8 +863,17 @@ Estimated one to several times per study session for students using printed or h
 **8b. AI service unavailable — Exception**
 - **8b1.** The system detects a service error or timeout.
 - **8b2.** The system displays an error.
-- **8b3.** The new conversation remains active.
-- **8b4.** The student may retry from step 7.
+- **8b3.** The submitted user message remains saved with a failed turn status.
+- **8b4.** Retry uses the same turn ID and content. Editing a failed message creates a new turn and retains the failed record.
+
+**8c. Message or image storage fails — Exception**
+- **8c1.** The system reports the save failure and preserves the draft or unconfirmed submitted text for retry.
+- **8c2.** It does not claim unsaved bytes are stored. A failed image upload can require reattaching the original file after a reload.
+- **8c3.** Storage limits refuse further image operations while text chat remains available.
+
+**10a. Response delivery is lost — Exception**
+- **10a1.** The system checks the saved turn by its stable ID before offering Retry. A replay returns the accepted result without another model request.
+- **10a2.** Interrupted pending attempts become retryable after two minutes. An older attempt cannot overwrite a newer attempt's reply.
 
 ### Priority
 **High** — Basic chat separation and context isolation.
@@ -880,7 +896,7 @@ No verified rule identifier specifically governs starting a new conversation.
 
 **Quality attributes:** Responsive transition and isolation of prior conversation context.
 
-**Display strategy:** Show an empty message area and input field; history navigation is not assumed.
+**Display strategy:** Show an empty message area and input beside the student's history. New chat stays available during generation. The active conversation and account scope determine which messages are displayed.
 
 **Systemic failure handling:** Do not report a saved conversation if creation fails. Preserve previous conversation where possible. Rollback depends on whether records are created immediately or on the first message.
 
@@ -893,17 +909,98 @@ No verified rule identifier specifically governs starting a new conversation.
 - Students can initiate separate conversations.
 - New conversations exclude previous messages from active context.
 - Starting a new conversation does not automatically delete the previous one.
-- Authentication is not necessarily required.
-- Persistence may differ between authenticated and unauthenticated students.
+- Saved conversations require verified student authentication; the existing stateless prototype remains a separate compatibility path.
 - Empty conversations may exist only in frontend state until the first message.
 
 ### Open Issues
-- **OI-CHAT-16:** Create a conversation immediately or on the first message?
-- **OI-CHAT-17:** Should students access prior conversations through history?
-- **OI-CHAT-18:** Can unauthenticated students retain conversations across sessions?
-- **OI-CHAT-19:** Confirm before discarding unsent text?
-- **OI-CHAT-20:** How should titles be generated, if required?
-- **OI-CHAT-21:** What happens to an in-progress AI response when a new conversation starts?
+- **OI-CHAT-16 resolved:** save on first submitted message.
+- **OI-CHAT-17 resolved:** offer the student's own saved chat history.
+- **OI-CHAT-18 resolved:** require verified authentication for persistence.
+- **OI-CHAT-19 resolved:** discard unsent drafts without confirmation.
+- **OI-CHAT-20 resolved:** Gemma generates titles, with a safe fallback.
+- **OI-CHAT-21 resolved:** let in-flight replies finish in their original chat.
+
+---
+
+## UC-CHAT-resume-conversation — Resume Saved Conversation
+
+**Primary Actor:** Authenticated student. **Secondary Actors:** Supabase Auth, D1, private R2 storage, Gemma.
+
+**Trigger:** The student opens Coach and selects a saved conversation.
+
+**Preconditions:** The student is authenticated and admitted to the app. The selected conversation belongs to that student and has not expired.
+
+**Postconditions:** Saved messages are shown in chronological order, private images can be reopened, and follow-up coaching uses bounded server-loaded context from this conversation only. Chat content is not exposed to other students or the instructor.
+
+### Main Success Scenario
+1. The student opens Coach and expands the sidebar if needed. The Coach panel lists the student's latest saved chats, with titles and last-message dates.
+2. The student selects a chat. Any unsent draft in the previous chat is discarded without confirmation.
+3. The system verifies ownership and expiration, then loads the latest message page in chronological order. Older pages remain available.
+4. The system retrieves private attachments through authenticated requests and displays them alongside the saved text. Assistant Markdown and math formatting are preserved.
+5. The student submits a follow-up. The system saves the user turn, obtains a reply using completed earlier pairs and the current message, and saves the accepted reply.
+6. The system displays the reply and updates history activity. Saving a message renews the fourteen-day retention period; merely opening a chat or changing its title does not.
+
+### Extensions
+- **1a. No saved chats:** show the empty-history state and New chat.
+- **1b/3a. Loading fails:** show a usable error and a retry control; a failed request cannot replace another selected conversation's contents.
+- **2a. Generation is running:** allow switching; completion updates only its original chat.
+- **3b. Missing, expired, or another student's ID:** return the same unavailable/404 response and no private fields.
+- **3c. More history exists:** load bounded cursor pages, preserving order and avoiding duplicates.
+- **4a. Attachment unavailable or usage-limited:** keep text usable; show image failure and an image retry control. Never put credentials into an image URL.
+- **5a. Saved pending/failed turn:** show pending or failed status. Recover pending work by its known ID. Explicit Retry uses the same input/turn ID; edited input starts a separate turn.
+- **5b. A response is lost or two tabs send:** recover committed results without duplicate inference; reject a competing pending turn. Conditional finalization rejects stale attempts.
+- **Any step, session ends or account changes:** clear private messages, drafts, pending UI updates, and image object URLs; ignore late responses from the previous account.
+
+**Rules and qualities:** `SEC-authentication`, `SEC-student-isolation`, `ROB-external-service`; existing coaching policy continues to govern model replies.
+
+**Limits:** twenty conversations per list page, fifty messages per message page; existing text/image inference bounds are independent of retained display history. Retention is fourteen days from the last saved message, with immediate access refusal at expiration and bounded hourly physical cleanup.
+
+**Open integration:** real Supabase session verification and the app-entry/baseline gate are owned by the login team. End-to-end two-real-account verification is required before this use case is marked Verified.
+
+---
+
+### UC-TIME-run-study-session: Run a timed study session
+
+**UC ID and Name:** `UC-TIME-run-study-session`, Run a timed study session  
+**Created By:** Team 4 (Amarachi Chiemela, Sam Shema)  
+**Date Created:** 2026-11-20  
+**Primary Actor:** student  
+**Secondary Actors:** none  
+**Trigger:** The student selects **Start** or opens the Study timer with a session to recover.  
+**Description:** The student follows a timed schedule of focus and breaks and saves the time spent in each.
+
+**Preconditions:**
+
+- PRE-1. The student can access the Study tab.
+- PRE-2. A valid schedule and a selected study method from `UC-TIME-set-timer-lengths` are ready to start.
+
+**Postconditions:**
+
+- POST-1. The timer has stopped after the final focus period.
+- POST-2. The student's study log contains one timed-session record with actual total, focus, and break times.
+
+**Main Success Scenario:**
+
+1. The student starts the previewed session.
+2. The system starts the first focus period and shows the selected study method, current period, and remaining time.
+3. The student studies or takes a break as indicated. The system advances automatically between scheduled focus and break periods.
+4. When the selected session time is used, the system stops the timer after the final focus period and freezes the accrued times.
+5. The system records the study method and the actual total, focus, and break times once and confirms that the session was saved.
+
+**Extensions:**
+
+- **1a. The student reloads or reopens the application with a recoverable session.** The system restores the last saved position paused, excludes time while away, and offers Resume, Restart, and End session as in 3b.
+- **1b. The student returns while a finalized session is awaiting save.** The system offers to retry the save with the frozen totals. For a normally completed session, retry rejoins step 5. For an early-ended session, retry rejoins step 4 of `UC-TIME-abandon-study-session`.
+- **3a. The student skips an active break.** The system starts focus immediately and converts the unused part of the break to focus, preserving the selected total. Time already spent on the break remains break time. The flow continues at step 3.
+- **3b. The student pauses.** The system freezes both clocks and offers **Resume**, **Restart**, and **End session**. Resume continues at step 3 from the paused position. Restart follows 3d. End session invokes `UC-TIME-abandon-study-session`. Paused time is excluded.
+- **3c. The connection is temporarily lost.** The system pauses the timer and offers Resume after connection returns. Time spent disconnected is excluded. The position must satisfy `ROB-study-session`.
+- **3d. The student selects Restart while paused.** The system starts a new attempt from the beginning of the original schedule with the same study method. The previous unfinished attempt does not create a log entry. The flow returns to step 2.
+- **3e. The student navigates to Coach, Dashboard, or Progress in the same signed-in app.** The timer continues through focus and break periods, and automatically saves on completion. Returning to Study displays its current position or completed result. Only Study shows study history in the shared sidebar.
+- **5a. Saving fails.** The system reports the failure and retains the finalized totals. The student can retry step 5 for the same session. A retry cannot create a duplicate record.
+
+**Priority:** High (MVP)  
+**Frequency of Use:** Once per timed study session.  
+**Business Rules:** none
 
 ---
 
@@ -920,7 +1017,7 @@ No verified rule identifier specifically governs starting a new conversation.
 **Preconditions:**
 
 - PRE-1. The student has an account with a `@tcu.edu` email address.
-- PRE-2. The student's email address has been verified.
+- PRE-2. The student's email address has been verified, when the identity provider's Confirm email setting is on. In this increment it is off and this precondition does not apply (`OI-ACCT-EMAIL-VERIFICATION`).
 - PRE-3. The application has no active session for this browser.
 
 **Postconditions:**
@@ -939,7 +1036,7 @@ No verified rule identifier specifically governs starting a new conversation.
 5. The system checks that both fields are filled in and that the email is a `@tcu.edu` address.
 6. The system sends the credentials to the identity provider and shows that sign-in is in progress.
 7. The identity provider confirms the credentials and returns a session.
-8. The system stores the session, shows the student as signed in, and opens the page the student requested, or the dashboard.
+8. The system stores the session, shows the student as signed in, and opens the requested page (Dashboard when no valid page was requested), after collecting missing profile names as described in 8b.
 9. Use case ends.
 
 **Extensions:**
@@ -956,7 +1053,7 @@ No verified rule identifier specifically governs starting a new conversation.
     - 5b1. The system explains that only TCU email addresses can sign in and returns to step 3.
 - **7a. The email or password is wrong:**
     - 7a1. The system shows one message for both cases ("Email or password is incorrect") so it does not reveal which accounts exist, keeps the email field filled in, clears the password, and returns to step 3.
-- **7b. The email address has not been verified:**
+- **7b. The email address has not been verified** (only when Confirm email is on; not reachable in this increment, `OI-ACCT-EMAIL-VERIFICATION`):
     - 7b1. The system explains that the student must confirm their email address first, using the verification email sent when they signed up, and returns to step 3.
 - **7c. The identity provider is unreachable or paused:**
     - 7c1. The system explains that sign-in is unavailable right now and offers to try again. Nothing is stored.
@@ -964,6 +1061,10 @@ No verified rule identifier specifically governs starting a new conversation.
     - 7d1. The system explains that there have been too many attempts and asks the student to wait before trying again.
 - **8a. The student did not request a specific page, or requested a page that does not exist:**
     - 8a1. After sign-in, the system opens the dashboard.
+- **8b. The existing account has no complete first/last name profile (including session restore):**
+    - 8b1. Before showing the app, the system asks for both names. Each is required, trimmed, and at most 100 characters.
+    - 8b2. The student saves the names to their own identity-provider profile and continues to the requested page; Dashboard greets them by first name.
+    - 8b3. A save failure keeps the entered names and offers retry. An expired session returns to sign-in. Sign out remains available; a late save cannot restore a signed-out or different account.
 - **Any step after 8. The server rejects the student's access token (invalid, expired, or revoked):**
     - The system treats the student as signed out, clears private content from the screen, and continues at step 2.
     - A revoked session is rejected once its access token expires. Until then, for at most the identity provider's default access-token lifetime (one hour), the server may still accept it.
@@ -978,13 +1079,127 @@ No verified rule identifier specifically governs starting a new conversation.
 
 | Property name | Data type | Validation rule | Security or access concerns | Glossary reference |
 |---|---|---|---|---|
+| Session schedule | Ordered focus and break periods | Uses the previewed schedule. Skipping a break preserves its elapsed break time and the full selected total. | Belongs to the student's session | — |
+| Actual total, focus, and break times | Durations | Nonnegative. Total equals focus plus break. Paused time is excluded. | Access follows `SEC-student-isolation` | — |
+
+Applicable requirements include `USE-core-navigation`, `ROB-study-session`, `ROB-invalid-data`, `PER-study-log`, and `SEC-student-isolation`.
+
+**Related Use Cases:** `UC-TIME-set-timer-lengths` supplies the schedule. `UC-TIME-abandon-study-session` handles early end. `UC-LOG-view-study-history` displays the saved record.  
+**Assumptions:** Normal completion and early end use the same operation to record a timed session. The timer and Log owners still need to agree who provides that operation.  
+**Open Issues:** `OI-TIMER-ALERTS`
+
+---
+
+### UC-TIME-set-timer-lengths: Set focus and break durations
+
+**UC ID and Name:** `UC-TIME-set-timer-lengths`, Set focus and break durations  
+**Created By:** Team 4 (Amarachi Chiemela, Sam Shema)  
+**Date Created:** 2026-11-20  
+**Primary Actor:** student  
+**Secondary Actors:** none  
+**Trigger:** The student opens the Study timer setup.  
+**Description:** The student chooses the total time available and the focus and break lengths for the upcoming session.
+
+**Preconditions:**
+
+- PRE-1. The student can access the Study tab.
+- PRE-2. The timer is in setup.
+
+**Postconditions:**
+
+- POST-1. The student can preview a valid ordered schedule for the selected durations.
+- POST-2. The previewed schedule is ready for `UC-TIME-run-study-session`.
+
+**Main Success Scenario:**
+
+1. The student opens timer setup.
+2. The system presents the 25-, 45-, 60-, and 90-minute presets and the default 25-minute focus and 5-minute break lengths.
+3. The student selects a study method and a total-duration preset or enters a custom total. Selecting **Other** opens a field for the student to enter their study method. The student can edit the focus and break lengths.
+4. The system validates the inputs and previews the ordered focus and break periods. It updates the preview as the student changes valid values.
+5. The student can start the previewed schedule through `UC-TIME-run-study-session`.
+
+**Extensions:**
+
+- **4a. A duration is invalid or incomplete, or the study method is missing.** The system identifies the affected field and prevents Start until the inputs are valid. A valid schedule can still be previewed while the method is missing. The student returns to step 3.
+
+**Priority:** High (MVP)  
+**Frequency of Use:** When a student prepares a timed study session.  
+**Business Rules:** none
+
+**Associated Information:**
+
+| Property name | Data type | Validation rule | Security or access concerns | Glossary reference |
+|---|---|---|---|---|
+| Study method | Selection or text | A student must select one method before starting. Other requires a nonblank description. | Entered by the student | — |
+| Total session duration | Whole minutes | Required. The total must be greater than zero and at most 180 minutes, including scheduled breaks. | Entered by the student | — |
+| Focus and break settings | Whole minutes | Required. See `OI-TIMER-DURATION-LIMITS` for remaining bounds and whether zero is valid for a break. | Entered by the student | — |
+| Session schedule | Ordered focus and break periods | Periods are sequential, begin and end with focus, and sum to the chosen total. | Belongs to the upcoming session | — |
+
+Use the configured period lengths until reaching the end of the schedule. Shorten a final focus period to fit. If the remaining time at the end of a focus period would only form a final break, add it to that focus period. A short final focus period after a full break is allowed. Invalid inputs follow `ROB-invalid-data`.
+
+**Related Use Cases:** `UC-TIME-run-study-session` starts the previewed schedule.  
+**Assumptions:** The student can preview the schedule before deciding whether to start.  
+**Open Issues:** `OI-TIMER-DURATION-LIMITS` for the remaining focus and break bounds.
+
+---
+
+### UC-TIME-abandon-study-session: End a study session early
+
+**UC ID and Name:** `UC-TIME-abandon-study-session`, End a study session early  
+**Created By:** Team 4 (Amarachi Chiemela, Sam Shema)  
+**Date Created:** 2026-11-20  
+**Primary Actor:** student  
+**Secondary Actors:** none  
+**Trigger:** The student selects **End session** while the timer is paused.  
+**Description:** The student stops a timed session before its scheduled finish and saves the time accrued so far.
+
+**Preconditions:**
+
+- PRE-1. A paused timed session exists for the student and has not been finalized.
+
+**Postconditions:**
+
+- POST-1. The timer has stopped and the ended countdown cannot resume.
+- POST-2. The student's study log contains one record with the actual total, focus, and break times accrued before the session ended.
+
+**Main Success Scenario:**
+
+1. The student opens the paused timer controls.
+2. The student selects **End session**.
+3. The system ends the timer and freezes the accrued focus and break times at the paused position.
+4. The system saves the study method and the accrued total, focus, and break times once, confirms the save, and makes timer setup available again.
+
+**Extensions:**
+
+- **1a. The student reopens an already paused session and selects End session.** The system continues at step 3 from the saved paused position.
+- **2a. The student chooses Resume or Restart.** The system follows `UC-TIME-run-study-session` and does not finalize a record for the paused attempt.
+- **4a. Saving fails.** The system reports the failure and retains the finalized totals for retry. If the student returns later, the timer offers to retry the save. Each retry uses the same finalized session and can produce only one record.
+
+**Priority:** High (MVP)  
+**Frequency of Use:** When a student chooses to end a timed session early.  
+**Business Rules:** none
+
+**Associated Information:**
+
+| Property name | Data type | Validation rule | Security or access concerns | Glossary reference |
+|---|---|---|---|---|
+| Actual total, focus, and break times | Durations | Nonnegative. Total equals focus plus break. Paused and unused scheduled time are excluded. | Access follows `SEC-student-isolation` | — |
+
+The student may end during focus or break. The save uses the same timed-session recording operation as normal completion. Applicable requirements include `ROB-invalid-data` and `SEC-student-isolation`.
+
+**Related Use Cases:** `UC-TIME-run-study-session` provides the running or recovered session. `UC-LOG-view-study-history` displays the saved record.  
+**Assumptions:** The same recording operation accepts both normally completed and early-ended sessions.  
+**Open Issues:** The timer and Log owners still need to agree who provides the timed-session recording operation.
+**Related Use Cases:** no study log use case is defined yet. The record supports `FEAT-study-session-log`.  
+**Assumptions:** The study log can receive a single record for a timed session.  
+**Open Issues:** `OI-TIMER-DURATION-LIMITS`, `OI-TIMER-ALERTS`
 | Email address | string | Required; valid email format; ends in `@tcu.edu` | Shown only to the student it belongs to. Display data, not the identity key. | — |
 | Password | string | Required; length and strength rules are set by the identity provider | Never stored or logged by the application; sent only to the identity provider | — |
 | Student ID (`AuthUser.id`) | string (UUID) | Issued by the identity provider | Stable identity used to own records; never accepted from the client | — |
 
 - **Systemic failure:** Sign-in makes no durable change in the application. A failure at any step leaves the student signed out with nothing stored (POST-4).
 - **Security:** Satisfies `SEC-authentication`.
-- **Token verification:** The server verifies the access token's signature, issuer, expiry, and audience on every saved-data request, and requires a verified email. A user ID supplied by the client never establishes ownership. Revocation takes effect when the access token expires, within the identity provider's default lifetime of one hour.
+- **Token verification:** The server verifies the access token's signature, issuer, expiry, and audience on every saved-data request. It requires a verified email only while Confirm email is on; in this increment the email is not verified (`OI-ACCT-EMAIL-VERIFICATION`). A user ID supplied by the client never establishes ownership. Revocation takes effect when the access token expires, within the identity provider's default lifetime of one hour.
 - **Accessibility:** Labeled inputs, keyboard-only operation, and announced loading and error messages. The layout works at 320 px wide.
 - **Visual design:** Reuses the existing components, colors, fonts, and CSS conventions.
 
@@ -992,7 +1207,7 @@ No verified rule identifier specifically governs starting a new conversation.
 
 **Assumptions:**
 
-- Accounts are created by a separate sign-up use case. Until it ships, test accounts are created in the identity provider's dashboard.
+- Accounts are created by `UC-ACCT-sign-up`.
 - Students use one account each and don't share devices during a session.
 
 **Open Issues:**
@@ -1061,3 +1276,104 @@ No verified rule identifier specifically governs starting a new conversation.
 **Open Issues:**
 
 - Should sign-out end sessions on all of the student's devices? Proposed: no, this device only.
+
+---
+
+### UC-ACCT-sign-up: The student creates an account
+
+**UC ID and Name:** `UC-ACCT-sign-up`: Create an account
+**Created By:** Team 4 (Giang Tran, Aria)
+**Date Created:** 2026-12-01
+**Primary Actor:** student
+**Secondary Actors:** Supabase Auth (identity provider)
+**Trigger:** A student without an account chooses Create an account on the sign-in page.
+**Description:** The student registers with their first and last names, TCU email address and a password and is signed in immediately. In this increment the email address is not verified; verification by emailed code is required before the system is released to students (`OI-ACCT-EMAIL-VERIFICATION`).
+
+**Preconditions:**
+
+- PRE-1. The student is not signed in.
+
+**Postconditions:**
+
+- POST-1. An account exists for the student's email address.
+- POST-2. The student is signed in, as in `UC-ACCT-sign-in` POST-1 to POST-3.
+- POST-3. On failure, no account is created by this attempt and no session is stored.
+
+**Main Success Scenario:**
+
+1. The student chooses Create an account on the sign-in page.
+2. The system shows the create-account form, with the password rules visible.
+3. The student enters their first name, last name, email address, a password, and the password again to confirm it.
+4. The student submits the form.
+5. The system checks that every field is filled in, both trimmed names are at most 100 characters, the email is a `@tcu.edu` address, the password meets the rules, and both passwords match.
+6. The system sends the registration with names as profile metadata to the identity provider and shows that it is in progress.
+7. The identity provider creates the account and returns a session.
+8. The system stores the session, shows the student as signed in, and opens Dashboard with a greeting using their first name.
+9. Use case ends.
+
+**Extensions:**
+
+- **1a. The student already has an account:**
+    - 1a1. The student chooses Sign in instead, and `UC-ACCT-sign-in` begins.
+- **5a. A field is empty:**
+    - 5a1. The system marks the empty field as required and returns to step 3 without contacting the identity provider.
+- **5b. The email is not a `@tcu.edu` address:**
+    - 5b1. The system explains that only TCU email addresses can create an account and returns to step 3.
+- **5c. The password doesn't meet the rules:**
+    - 5c1. The system shows which rule is not met, keeps both passwords, and returns to step 3.
+- **5d. The two passwords don't match:**
+    - 5d1. The system says the passwords don't match, clears both password fields, and returns to step 3.
+- **7a. The email address already has an account:**
+    - 7a1. The system says an account couldn't be created with this email address and offers Sign in. It keeps the email and clears both passwords.
+- **7b. The identity provider rejects the password as too weak:**
+    - 7b1. The system explains the password requirement, clears both passwords, and returns to step 3.
+- **7c. The identity provider is unreachable or paused:**
+    - 7c1. The system explains that account creation is unavailable right now and offers to try again. It keeps the email, clears both passwords, and stores nothing.
+- **7d. Too many requests (the identity provider rate-limits registration):**
+    - 7d1. The system explains that there have been too many attempts and asks the student to wait before trying again.
+- **7e. The identity provider creates the account but returns no session** (Confirm email has been turned back on without this use case being updated):
+    - 7e1. The system tells the student the account was created and asks them to sign in, and continues at `UC-ACCT-sign-in`. Nothing private is shown.
+
+**Priority:** High. Without it, nobody outside the team can get an account.
+
+**Frequency of Use:** About once per student per course, concentrated in the first week a class starts using the system. Expect a whole class section signing up within the same hour.
+
+**Business Rules:** `BR-student-information-confidentiality`. Restricting accounts to `@tcu.edu` addresses is a team design decision pending client confirmation (`OI-ACCT-TCU-ONLY`).
+
+**Associated Information:**
+
+| Property name | Data type | Validation rule | Security or access concerns | Glossary reference |
+|---|---|---|---|---|
+| First and last names | string | Both required; trimmed; at most 100 characters each | Private profile/display metadata, never an authorization or ownership identifier | — |
+| Email address | string | Required; valid email format; ends in `@tcu.edu` | Shown only to its owner. Not verified in this increment, so it does not prove the student owns the address. | — |
+| Password | string | Required; at least 8 characters; the identity provider may add strength rules | Never stored or logged by the application; sent only to the identity provider (`SEC-passwords`) | — |
+| Password confirmation | string | Must equal Password | Never sent anywhere | — |
+
+- **Systemic failure:** Until step 7 succeeds, nothing is stored and the student is not signed in. If the identity provider creates the account but the session can't be stored, the student can sign in with the same email and password.
+- **Security:** Satisfies `SEC-passwords`. `SEC-authentication` is met for sessions, but in this increment an account does not prove ownership of its email address, so someone could register a TCU address that isn't theirs. Acceptable only while the system holds team test data (`OI-ACCT-EMAIL-VERIFICATION`).
+- **Accessibility:** Labeled inputs, keyboard-only operation, announced loading and error messages, and a layout that works at 320 px wide.
+- **Visual design:** Reuses the sign-in page's layout and the existing components, colors, fonts, and CSS conventions.
+
+**Related Use Cases:** `UC-ACCT-sign-in` (1a; 7a; 7e); password reset (after an email provider exists, `OI-ACCT-EMAIL-VERIFICATION`); `UC-ACCT-give-research-consent` (not part of sign-up in this increment).
+
+**Assumptions:**
+
+- The Supabase project has Confirm email off for this increment.
+- Only the team and test users create accounts until `OI-ACCT-EMAIL-VERIFICATION` is resolved.
+
+**Open Issues:**
+
+- `OI-ACCT-EMAIL-VERIFICATION`: choose an email provider and restore verification by emailed code before release to students.
+- `OI-ACCT-TCU-ONLY`: confirm with Heidi that only `@tcu.edu` addresses can register.
+- Should research consent be collected at sign-up once `OI-IRB` is resolved?
+
+### December 1 usability clarification
+
+Navigating between app sections does not cancel an in-flight Coach response. It continues in its original conversation, saves, and replaces Thinking when finished; returning before completion shows its live pending state. Sign-out/account changes still clear private UI and cancel browser requests. A full reload remains a separate saved-turn recovery path.
+
+Sign-in, sign-up, and confirmation password fields begin masked and offer individually labelled eye buttons inside the input. Toggling does not submit or change the value, and clearing a field resets it to masked. Image paste/drop/browse share the existing single-image MIME, size, dimension and browser-decode validation; ordinary text paste is preserved.
+
+
+### December 1 automatic study-save timestamp clarification
+
+For UC-TIME-run-study-session and UC-TIME-abandon-study-session, automatic browser timer saves accept start/end times at most five seconds ahead of the server to accommodate clock skew. The captured timestamps and elapsed totals are retained unchanged. Invalid ordering, inconsistent durations, larger future offsets and unauthorized saves still fail visibly; manual study logging retains strict future-date validation. A successful save updates the Study sidebar automatically without requiring Retry.
