@@ -36,6 +36,7 @@ _Within one use case, `PRE-1`, `POST-1`, and the step numbers are local and may 
 | 2026-11-29 | 0.5 | Specified `UC-ACCT-sign-in` and `UC-ACCT-sign-out` for the Supabase login increment: `@tcu.edu` email and password sign-in, required email verification, password reset deferred, and no baseline gate until `UC-BNCH-complete-baseline-assessment` is built. | Giang Tran, Aria |
 | 2026-11-29 | 0.6 | Design review of `UC-ACCT-sign-in` and `UC-ACCT-sign-out`: sign-in opens the requested page or the dashboard (step 8, 8a); added extension 1c (provider unreachable during restore); method-neutral email verification (7b1); stated the revocation window; cited `BR-student-information-confidentiality` as confirmed; filed `OI-ACCT-TCU-ONLY` and `OI-ACCT-BASELINE-GATE`. | Giang Tran, Aria |
 | 2026-12-01 | 0.7 | Specified `UC-ACCT-sign-up`: `@tcu.edu` email and password with an 8-character minimum, signed in immediately. Email verification is off for this increment until an email provider is chosen (`OI-ACCT-EMAIL-VERIFICATION`); an already-registered address is reported (`OI-ACCT-SIGNUP-ENUMERATION`). Password reset and research consent deferred. | Giang Tran, Aria |
+| 2026-12-01 | 0.8 | Design review of `UC-ACCT-sign-up`: step 8 opens Dashboard after successful sign-up; 5c1 keeps the passwords; replaced the reference to an unlisted password-reset use case with `OI-ACCT-EMAIL-VERIFICATION`. `UC-ACCT-sign-in` PRE-2, 7b, and the token-verification note apply only while Confirm email is on; the dashboard-accounts assumption is superseded. | Giang Tran, Aria |
 
 ---
 
@@ -966,7 +967,7 @@ No verified rule identifier specifically governs starting a new conversation.
 **Preconditions:**
 
 - PRE-1. The student has an account with a `@tcu.edu` email address.
-- PRE-2. The student's email address has been verified.
+- PRE-2. The student's email address has been verified, when the identity provider's Confirm email setting is on. In this increment it is off and this precondition does not apply (`OI-ACCT-EMAIL-VERIFICATION`).
 - PRE-3. The application has no active session for this browser.
 
 **Postconditions:**
@@ -985,7 +986,7 @@ No verified rule identifier specifically governs starting a new conversation.
 5. The system checks that both fields are filled in and that the email is a `@tcu.edu` address.
 6. The system sends the credentials to the identity provider and shows that sign-in is in progress.
 7. The identity provider confirms the credentials and returns a session.
-8. The system stores the session, shows the student as signed in, and opens the page the student requested, or the dashboard.
+8. The system stores the session, shows the student as signed in, and opens the dashboard.
 9. Use case ends.
 
 **Extensions:**
@@ -1002,7 +1003,7 @@ No verified rule identifier specifically governs starting a new conversation.
     - 5b1. The system explains that only TCU email addresses can sign in and returns to step 3.
 - **7a. The email or password is wrong:**
     - 7a1. The system shows one message for both cases ("Email or password is incorrect") so it does not reveal which accounts exist, keeps the email field filled in, clears the password, and returns to step 3.
-- **7b. The email address has not been verified:**
+- **7b. The email address has not been verified** (only when Confirm email is on; not reachable in this increment, `OI-ACCT-EMAIL-VERIFICATION`):
     - 7b1. The system explains that the student must confirm their email address first, using the verification email sent when they signed up, and returns to step 3.
 - **7c. The identity provider is unreachable or paused:**
     - 7c1. The system explains that sign-in is unavailable right now and offers to try again. Nothing is stored.
@@ -1030,7 +1031,7 @@ No verified rule identifier specifically governs starting a new conversation.
 
 - **Systemic failure:** Sign-in makes no durable change in the application. A failure at any step leaves the student signed out with nothing stored (POST-4).
 - **Security:** Satisfies `SEC-authentication`.
-- **Token verification:** The server verifies the access token's signature, issuer, expiry, and audience on every saved-data request, and requires a verified email. A user ID supplied by the client never establishes ownership. Revocation takes effect when the access token expires, within the identity provider's default lifetime of one hour.
+- **Token verification:** The server verifies the access token's signature, issuer, expiry, and audience on every saved-data request. It requires a verified email only while Confirm email is on; in this increment the email is not verified (`OI-ACCT-EMAIL-VERIFICATION`). A user ID supplied by the client never establishes ownership. Revocation takes effect when the access token expires, within the identity provider's default lifetime of one hour.
 - **Accessibility:** Labeled inputs, keyboard-only operation, and announced loading and error messages. The layout works at 320 px wide.
 - **Visual design:** Reuses the existing components, colors, fonts, and CSS conventions.
 
@@ -1038,7 +1039,7 @@ No verified rule identifier specifically governs starting a new conversation.
 
 **Assumptions:**
 
-- Accounts are created by a separate sign-up use case. Until it ships, test accounts are created in the identity provider's dashboard.
+- Accounts are created by `UC-ACCT-sign-up`.
 - Students use one account each and don't share devices during a session.
 
 **Open Issues:**
@@ -1151,7 +1152,7 @@ No verified rule identifier specifically governs starting a new conversation.
 - **5b. The email is not a `@tcu.edu` address:**
     - 5b1. The system explains that only TCU email addresses can create an account and returns to step 3.
 - **5c. The password doesn't meet the rules:**
-    - 5c1. The system shows which rule is not met and returns to step 3.
+    - 5c1. The system shows which rule is not met, keeps both passwords, and returns to step 3.
 - **5d. The two passwords don't match:**
     - 5d1. The system says the passwords don't match, clears both password fields, and returns to step 3.
 - **7a. The email address already has an account:**
@@ -1184,7 +1185,7 @@ No verified rule identifier specifically governs starting a new conversation.
 - **Accessibility:** Labeled inputs, keyboard-only operation, announced loading and error messages, and a layout that works at 320 px wide.
 - **Visual design:** Reuses the sign-in page's layout and the existing components, colors, fonts, and CSS conventions.
 
-**Related Use Cases:** `UC-ACCT-sign-in` (1a; 7a; 7e); `UC-ACCT-reset-password` (after an email provider exists); `UC-ACCT-give-research-consent` (not part of sign-up in this increment).
+**Related Use Cases:** `UC-ACCT-sign-in` (1a; 7a; 7e); password reset (after an email provider exists, `OI-ACCT-EMAIL-VERIFICATION`); `UC-ACCT-give-research-consent` (not part of sign-up in this increment).
 
 **Assumptions:**
 
