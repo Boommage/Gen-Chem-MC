@@ -342,7 +342,7 @@ describe('creating an account (UC-ACCT-sign-up)', () => {
   })
 })
 
-describe('opening the requested page (sign-up step 8)', () => {
+describe('opening Dashboard (sign-up step 8)', () => {
   async function signUpThroughApp(path: string) {
     window.history.replaceState({}, '', path)
     const client = createTestAuthClient({ kind: 'none' })
@@ -359,9 +359,9 @@ describe('opening the requested page (sign-up step 8)', () => {
     return screen.findByRole('heading', { level: 1 })
   }
 
-  it('opens the page the student requested', async () => {
-    expect((await signUpThroughApp('/study')).textContent).toBe('Plan a study session')
-    expect(window.location.pathname).toBe('/study')
+  it('opens Dashboard instead of the requested page', async () => {
+    expect((await signUpThroughApp('/study')).textContent).toBe('Good afternoon, Alex')
+    expect(window.location.pathname).toBe('/dashboard')
   })
 
   it.each(['/', '/no-such-page'])('opens the dashboard for %s', async (path) => {

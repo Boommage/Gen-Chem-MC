@@ -141,6 +141,8 @@ export default function AuthProvider({ children, client: suppliedClient }: AuthP
     if (!client || signingOutRef.current) return { ok: false, reason: 'unavailable' }
     const result = await client.signUp(email, password)
     if (result.ok && !signingOutRef.current) {
+      window.history.replaceState({}, '', '/dashboard')
+      window.dispatchEvent(new PopStateEvent('popstate'))
       const current = stateRef.current
       if (current.status !== 'authenticated' || current.user.id !== result.user.id || current.user.email !== result.user.email) {
         restoreRun.current += 1

@@ -35,7 +35,7 @@ function SignedOut() {
 }
 
 // Renders the protected app only for a signed-in student. It never changes the
-// URL, so the requested page opens after sign-in or sign-up (step 8).
+// URL on sign-in. Successful sign-up explicitly opens Dashboard (step 8).
 export default function RequireAuth({ children }: { children: ReactNode }) {
   const { state } = useAuth()
   const { retry } = useAuthInternal()
