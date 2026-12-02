@@ -84,3 +84,29 @@ it('pauses and retains the current account timer when signing out from Coach', a
   expect(saved).toMatchObject({ ownerId: STUDENT_A.id, elapsedMs: 15000, runningSinceMs: null })
   expect(writes).toHaveLength(0)
 })
+
+
+it.each(['/dashboard', '/coach'])('leaves the timer lock available to other tabs before the first Study visit from %s', async initialRoute => {
+  window.history.replaceState({}, '', initialRoute)
+  const original = Object.getOwnPropertyDescriptor(navigator, 'locks')
+  const acquire = vi.fn((_name, _options, callback: () => Promise<void>) => Promise.resolve().then(callback))
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: acquire } })
+  try {
+    render(<AuthProvider client={createTestAuthClient(session(STUDENT_A))}><App /></AuthProvider>)
+    await screen.findByRole('button', { name: 'Study', exact: true })
+    await act(async () => {})
+    expect(acquire).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Study', exact: true }))
+    await screen.findByLabelText('Study method')
+    expect(acquire).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Coach', exact: true }))
+    await screen.findByRole('textbox', { name: 'Message to coach' })
+    fireEvent.click(screen.getByRole('button', { name: 'Study', exact: true }))
+    await screen.findByLabelText('Study method')
+    expect(acquire).toHaveBeenCalledTimes(1)
+  } finally {
+    cleanup()
+    if (original) Object.defineProperty(navigator, 'locks', original)
+    else Reflect.deleteProperty(navigator, 'locks')
+  }
+})

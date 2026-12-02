@@ -21,6 +21,15 @@ function getRoute(pathname: string): Route {
   return pathname in routes ? (pathname as Route) : '/dashboard'
 }
 
+function RetainedStudy({ active }: { active: boolean }) {
+  const [opened, setOpened] = useState(active)
+  // Acquire the timer's per-student browser lock only after Study is visited.
+  // Thereafter keep the same instance alive while other sections are selected.
+  if (active && !opened) setOpened(true)
+  if (!active && !opened) return null
+  return <div hidden={!active}><Study active={active} /></div>
+}
+
 function App() {
   const [route, setRoute] = useState<Route>(() => getRoute(window.location.pathname))
 
@@ -45,9 +54,7 @@ function App() {
   return (
     <RequireAuth>
       <AppLayout activeRoute={route} onNavigate={navigate} accountMenu={<AccountMenu />}>
-        <div hidden={route !== '/study'}>
-          <Study active={route === '/study'} />
-        </div>
+        <RetainedStudy active={route === '/study'} />
         <div hidden={route !== '/coach'}>
           <Coach active={route === '/coach'} />
         </div>
