@@ -11,10 +11,10 @@
 .chat-history-section:not([open]) summary span { transform: rotate(-90deg); }
 .chat-history-section p { padding: 0 10px; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .chat-retention { margin: 22px 10px 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
-.chat-history-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 3px; }
+.chat-history-list { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
 .chat-history-item { width: 100%; border: 1px solid transparent; border-radius: 9px; padding: 10px; text-align: left; background: transparent; color: var(--heading); cursor: pointer; font: inherit; }
 .chat-history-item:hover, .chat-history-item[aria-current="true"] { background: var(--pale-green); }
-.chat-history-item span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.chat-history-item span { display: block; overflow: clip; white-space: nowrap; font-size: 14px; mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); }
 .chat-history-item time { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
 .chat-active { min-width: 0; width: 100%; flex: 1; padding: 24px 0 18px; }
 .chat-empty { display: flex; flex-direction: column; justify-content: center; padding-bottom: 12vh; }
