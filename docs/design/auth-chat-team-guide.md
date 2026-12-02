@@ -174,8 +174,12 @@ In `shared/auth.ts` define the following transport-safe type. Use the Supabase s
 export interface AuthUser {
   id: string
   email: string | null
+  firstName?: string
+  lastName?: string
 }
 ```
+
+Victor's December 1 coordinator update adds optional `firstName`/`lastName` display fields. Browser auth maps trimmed Supabase `user_metadata.first_name`/`last_name`; the Worker still derives identity and ownership from the verified subject ID. Metadata cannot grant access. New sign-ups collect both names; existing accounts complete missing names before the app opens on the next sign-in/session restore. The public AuthContext methods remain unchanged; profile saving is internal to the auth feature.
 
 ### Browser authentication
 

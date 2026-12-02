@@ -94,6 +94,7 @@ describe('opening the requested page (sign-in step 8)', () => {
     window.history.replaceState({}, '', path)
     const client = createTestAuthClient({ kind: 'none' })
     client.signInResult = { ok: true, user: STUDENT_A }
+    client.tokenResult = session(STUDENT_A)
     render(<AuthProvider client={client}><RequireAuth><App /></RequireAuth></AuthProvider>)
     await screen.findByRole('heading', { name: 'Sign in' })
     // The sign-in page replaces the app in place and keeps the URL.
@@ -217,6 +218,8 @@ describe('creating an account (UC-ACCT-sign-up)', () => {
   }
 
   function fillSignUp(email: string, password = 'test-only-password') { // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Alex' } })
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Student' } }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } })
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: password } })
@@ -347,10 +350,14 @@ describe('opening Dashboard (sign-up step 8)', () => {
     window.history.replaceState({}, '', path)
     const client = createTestAuthClient({ kind: 'none' })
     client.signUpResult = { ok: true, user: STUDENT_A }
+    // Protected pages fetch data after registration; return the new user's session.
+    client.tokenResult = session(STUDENT_A)
     render(<AuthProvider client={client}><RequireAuth><App /></RequireAuth></AuthProvider>)
     await screen.findByRole('heading', { name: 'Sign in' })
     fireEvent.click(screen.getByRole('button', { name: 'Create an account' }))
     expect(window.location.pathname).toBe(path)
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Alex' } })
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Student' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: STUDENT_A.email } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'test-only-password' } }) // ggignore: fabricated auth fixture; mocked transport, no live credentials

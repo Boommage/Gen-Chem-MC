@@ -15,6 +15,8 @@ async function signUpPage(client: TestAuthClient = createTestAuthClient({ kind: 
   render(<AuthProvider client={client}><SignUp onSignIn={onSignIn} /></AuthProvider>)
   await screen.findByRole('heading', { name: 'Create an account' })
   await waitFor(() => expect(client.restoreSession).toHaveBeenCalled())
+  fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Alex' } })
+  fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Student' } })
   return { client, onSignIn }
 }
 
@@ -46,7 +48,7 @@ describe('creating an account (main scenario)', () => {
     client.signUpResult = pending
     fillAndSubmit('student.a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
 
-    expect(client.signUp).toHaveBeenCalledExactlyOnceWith('student.a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    expect(client.signUp).toHaveBeenCalledExactlyOnceWith('student.a@tcu.edu', 'test-only-password', { firstName: 'Alex', lastName: 'Student' }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(submitButton().disabled).toBe(true)
     expect(submitButton().textContent).toBe('Creating your account…')
     expect(screen.getAllByRole('status').some((node) => node.textContent === 'Creating your account…')).toBe(true)
@@ -61,7 +63,7 @@ describe('creating an account (main scenario)', () => {
   it('sends the normalized address to the identity provider (5b)', async () => {
     const { client } = await signUpPage()
     fillAndSubmit(' A@TCU.EDU ', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
-    expect(client.signUp).toHaveBeenCalledWith('a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    expect(client.signUp).toHaveBeenCalledWith('a@tcu.edu', 'test-only-password', { firstName: 'Alex', lastName: 'Student' }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('offers Sign in instead without contacting the identity provider (1a)', async () => {
@@ -119,7 +121,7 @@ describe('checking the form (step 5)', () => {
   it('accepts an 8-character password, counting spaces (5c)', async () => {
     const { client } = await signUpPage()
     fillAndSubmit('student.a@tcu.edu', ' eight8 ') // ggignore: fabricated auth fixture; mocked transport, no live credentials
-    expect(client.signUp).toHaveBeenCalledWith('student.a@tcu.edu', ' eight8 ') // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    expect(client.signUp).toHaveBeenCalledWith('student.a@tcu.edu', ' eight8 ', { firstName: 'Alex', lastName: 'Student' }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('says the passwords don’t match and clears both (5d)', async () => {
@@ -216,4 +218,40 @@ describe('accessibility', () => {
     expect(passwordField().getAttribute('aria-describedby')).toBe('auth-signup-password-rule auth-signup-password-error')
     expect(screen.getByRole('alert').textContent).toContain('Password must be at least 8 characters.')
   })
+})
+
+it('toggles password and confirmation independently without changing their values or submitting', async () => {
+  const { client } = await signUpPage()
+  const fabricated = 'test-only-' + crypto.randomUUID()
+  fireEvent.change(passwordField(), { target: { value: fabricated } })
+  fireEvent.change(confirmField(), { target: { value: fabricated } })
+  expect(passwordField().type).toBe('password')
+  expect(confirmField().type).toBe('password')
+  fireEvent.click(screen.getByRole('button', { name: 'Show password', exact: true }))
+  expect(passwordField().type).toBe('text')
+  expect(confirmField().type).toBe('password')
+  fireEvent.click(screen.getByRole('button', { name: 'Show confirm password', exact: true }))
+  expect(confirmField().type).toBe('text')
+  fireEvent.click(screen.getByRole('button', { name: 'Hide password', exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'Hide confirm password', exact: true }))
+  expect(passwordField().type).toBe('password')
+  expect(confirmField().type).toBe('password')
+  expect(passwordField().value).toBe(fabricated)
+  expect(confirmField().value).toBe(fabricated)
+  expect(client.signUp).not.toHaveBeenCalled()
+})
+
+it('requires first and last names and trims them before creating the account', async () => {
+  const { client } = await signUpPage()
+  fireEvent.change(screen.getByLabelText('First name'), { target: { value: ' ' } })
+  fireEvent.change(screen.getByLabelText('Last name'), { target: { value: '' } })
+  const fabricated = 'test-only-' + crypto.randomUUID()
+  fillAndSubmit(STUDENT_A.email!, fabricated)
+  expect(screen.getByText('Enter your first name (up to 100 characters).')).toBeTruthy()
+  expect(screen.getByText('Enter your last name (up to 100 characters).')).toBeTruthy()
+  expect(client.signUp).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('First name'), { target: { value: '  Victor  ' } })
+  fireEvent.change(screen.getByLabelText('Last name'), { target: { value: ' Pérez ' } })
+  fireEvent.click(submitButton())
+  expect(client.signUp).toHaveBeenCalledWith(STUDENT_A.email, fabricated, { firstName: 'Victor', lastName: 'Pérez' })
 })

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { SignInResult, SignUpResult } from './authClient'
+import type { SignInResult, SignUpResult, ProfileNames, ProfileResult } from './authClient'
 
 // Auth-feature state that is not part of the frozen AuthContextValue: the
 // sign-in page's notice, the sign-out-settling flag, and the sign-in and
@@ -18,7 +18,8 @@ export interface AuthInternalValue {
   notice: AuthNotice
   signingOut: boolean
   signIn(email: string, password: string): Promise<SignInResult>
-  signUp(email: string, password: string): Promise<SignUpResult>
+  signUp(email: string, password: string, names?: ProfileNames): Promise<SignUpResult>
+  completeProfile(firstName: string, lastName: string): Promise<ProfileResult>
   retry(): void
 }
 

@@ -265,3 +265,17 @@ Together these are 45 h of midpoints × 1.23 ≈ **55 h, which fits**. Move the 
 _Delegate: running the checks above and reporting what fails; finding every `BR-`, `FEAT-` and `UC-` identifier cited in `docs/` that has no definition; checking that every link in this file resolves._
 
 _Keep human: whether an area with no feature is a missing feature or a use case that should not exist; whether an unenforced rule is an oversight or a decision; and whether a row is really `✅ Verified`. Verify every row you did not write yourself by opening the file at the other end._
+
+### December 1 usability regression coverage
+
+App.studyTimer.test.tsx covers continuous timing and saving across in-app navigation, paused full-reload recovery and sign-out. App.coachNavigation.test.tsx covers returning both before and after a delayed Coach reply without request cancellation or duplicate submission. SavedCoach.test.tsx adds image paste, chooser browse/drop, validation, Remove/New chat, draft preservation and chooser keyboard/focus checks. SignIn.test.tsx and SignUp.test.tsx add password eye controls without changing credential handling. Relevant UC-TIME/UC-CHAT/UC-ACCT verification remains Partial for the outstanding hosted, reliability and provider acceptance paths already listed above.
+
+
+### December 1 profile-name regression coverage
+
+UC-ACCT-sign-up now collects required first/last names; UC-ACCT-sign-in extension 8b gates incomplete existing profiles on sign-in/restore. CompleteProfile.test.tsx verifies the profile gate, first-name Dashboard greeting, failed-save retry, restoration, session expiry and late-save account isolation. authClient.test.ts verifies Supabase metadata transport/persistence and validation; SignUp.test.tsx verifies required names and trimmed registration. All 470 tests, lint, backend types and the production build pass locally. Account rows remain Partial pending the outstanding hosted/provider acceptance paths. This does not complete email verification or baseline admission.
+
+
+### Immediate timer-save regression
+
+UC-TIME-run-study-session and UC-TIME-abandon-study-session now tolerate at most five seconds of browser/server timestamp skew for automatic saves. backend/studySessions.test.ts covers immediate early-end/completed saves, tolerance boundaries, strict manual-date validation and deduplication; Study.history.test.tsx verifies an early-ended session appears and is confirmed without manual Retry. Local real Worker/D1 first-save/replay checks pass. The fix is deployed to neocortex-gemma-team (bfad7fba-ab61-4945-8b43-375abbddc98b); 475 tests and required checks pass. Victor confirmed the fresh first-save flow succeeds remotely on December 1, including automatic sidebar update without Retry. Overall timer verification stays Partial for the remaining acceptance paths. The hosted Coach navigation interruption remains open and is deferred for the demo at Victor's request.

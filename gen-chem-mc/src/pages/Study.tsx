@@ -11,7 +11,7 @@ import { readStudyMethod, STUDY_METHODS } from '../lib/studyTimer'
 import { useStudyTimer } from '../lib/useStudyTimer'
 import './Study.css'
 
-export default function Study() {
+export default function Study({ active = true }: { active?: boolean }) {
   const [total, setTotal] = useState('')
   const [focus, setFocus] = useState('25')
   const [breakLength, setBreakLength] = useState('5')
@@ -37,7 +37,7 @@ export default function Study() {
 
   return (
     <>
-      {sidebar ? createPortal(historyView, sidebar) : historyView}
+      {active && (sidebar ? createPortal(historyView, sidebar) : historyView)}
       <PageHeader title="Plan a study session" subtitle="Choose an approach and set one clear intention before you begin." />
       <section className="study-timer" aria-labelledby="study-timer-heading">
         <h2 id="study-timer-heading">Study timer</h2>

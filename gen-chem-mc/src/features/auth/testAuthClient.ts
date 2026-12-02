@@ -1,12 +1,12 @@
 import { vi } from 'vitest'
 import type { AuthUser } from '../../../shared/auth'
-import type { AuthChange, AuthClient, SessionResult, SignInResult, SignUpResult } from './authClient'
+import type { AuthChange, AuthClient, SessionResult, SignInResult, SignUpResult, ProfileResult } from './authClient'
 
 // Test-only fake of the auth client (8.2.10: fabricated users, replaced
 // Supabase transport). Each operation resolves when the test says so.
 
-export const STUDENT_A: AuthUser = { id: '0b6f3c1e-8f1a-4c2d-9e3b-5a7d9c1f2e4a', email: 'student.a@tcu.edu' } // ggignore: fabricated auth fixture; mocked transport, no live credentials
-export const STUDENT_B: AuthUser = { id: '7d2e4f6a-1b3c-4d5e-8f9a-0b1c2d3e4f5a', email: 'student.b@tcu.edu' } // ggignore: fabricated auth fixture; mocked transport, no live credentials
+export const STUDENT_A: AuthUser = { id: '0b6f3c1e-8f1a-4c2d-9e3b-5a7d9c1f2e4a', email: 'student.a@tcu.edu', firstName: 'Alex', lastName: 'Student' } // ggignore: fabricated auth fixture; mocked transport, no live credentials
+export const STUDENT_B: AuthUser = { id: '7d2e4f6a-1b3c-4d5e-8f9a-0b1c2d3e4f5a', email: 'student.b@tcu.edu', firstName: 'Blair', lastName: 'Student' } // ggignore: fabricated auth fixture; mocked transport, no live credentials
 
 export interface Deferred<T> {
   promise: Promise<T>
@@ -31,6 +31,7 @@ export function createTestAuthClient(initial: SessionResult = { kind: 'none' }) 
     signInResult: null as SignInResult | Deferred<SignInResult> | null,
     signUpResult: null as SignUpResult | Deferred<SignUpResult> | null,
     tokenResult: null as SessionResult | null,
+    profileResult: null as ProfileResult | Deferred<ProfileResult> | null,
     signOutGate: null as Deferred<void> | null,
     get stored() { return stored },
 
@@ -57,6 +58,16 @@ export function createTestAuthClient(initial: SessionResult = { kind: 'none' }) 
       if (result.ok) {
         stored = true
         client.emit({ event: 'SIGNED_IN', user: result.user })
+      }
+      return result
+    }),
+    completeProfile: vi.fn(async (firstName: string, lastName: string): Promise<ProfileResult> => {
+      const initialUser = initial.kind === 'session' ? initial.user : STUDENT_A
+      const next = client.profileResult ?? { ok: true, user: { ...initialUser, firstName, lastName } }
+      const result = 'promise' in next ? await next.promise : next
+      if (result.ok) {
+        client.tokenResult = session(result.user)
+        client.emit({ event: 'USER_UPDATED', user: result.user })
       }
       return result
     }),

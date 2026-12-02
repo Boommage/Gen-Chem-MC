@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import CompleteProfile from './CompleteProfile'
 import SignIn from '../../pages/SignIn'
 import SignUp from '../../pages/SignUp'
 import { useAuthInternal, type SignInHandoff } from './authInternal'
@@ -42,7 +43,7 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
 
   if (state.status === 'authenticated') {
     // Keyed by student, so no page state survives a change of account.
-    return <Fragment key={state.user.id}>{children}</Fragment>
+    return <Fragment key={state.user.id}>{state.user.firstName && state.user.lastName ? children : <CompleteProfile user={state.user} />}</Fragment>
   }
   if (state.status === 'anonymous') return <SignedOut />
   if (state.status === 'loading') {

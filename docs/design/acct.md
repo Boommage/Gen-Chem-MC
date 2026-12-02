@@ -476,3 +476,16 @@ Implemented on `feat/acct-sign-in` against supabase-js 2.119.2. Each item was ch
 - **Restore deadline, retry cooldown, and the 1b start-up signal**, described under `AuthProvider` above (`authClient.test.ts`, `AuthProvider.test.tsx`).
 - **No logging in `requireUser`**, replacing the warnings planned in the design (developer decision).
 - **Test fakes:** `src/features/auth/testAuthClient.ts` and `backend/auth/testTokens.ts` hold fabricated students and test-generated keys (8.2.10). Sign-out tests use a stand-in for `SavedCoach` until the chat branch is integrated.
+
+### Password visibility controls
+
+PasswordInput wraps the existing labelled input with an in-field eye button (type=button, Show/Hide label and pressed state). The input ref, autocomplete, validation/error associations, value and submit behavior are preserved. Each password/confirmation field has independent visibility, starts masked and remasks when cleared; visibility is transient component state and never stored or logged. SignIn.test.tsx and SignUp.test.tsx verify toggles, unchanged credentials, no accidental submit, independent confirmation and masking after failure.
+
+
+### Required names and personalized Dashboard (Victor, December 1)
+
+SignUp collects first/last names before email, trims both and requires 1–100 characters per name. It sends them through `authClient.signUp` as Supabase Auth `options.data.first_name`/`last_name`; no application table or migration is required. Dashboard uses the current AuthUser's firstName with a neutral fallback instead of hardcoded Alex.
+
+RequireAuth gates existing accounts whose name profile is incomplete with CompleteProfile, including on a restored session. The form preserves inputs after failure and calls the auth-internal completeProfile method, which uses `supabase.auth.updateUser({ data: ... })` with the student's existing session. The client parses only bounded string names. Names are display metadata, never trusted for authorization; the verified UUID remains the sole owner key. A successful update persists with the Auth session and updates the greeting. An expired session ends access; sign-out/account switch unmounts the profile form. Late USER_UPDATED/TOKEN_REFRESHED events and save results cannot replace a different account or reauthenticate an anonymous one.
+
+CompleteProfile.test.tsx covers the gate, trimmed save and greeting, required fields, retry with preserved input, named-session restoration, expired session and pending save after sign-out/account switch. authClient.test.ts uses the actual pinned SDK with replaced transport to cover signup metadata, update/persistence, provider errors and malformed/oversized names. These are automated acceptance checks; hosted manual acceptance remains pending. No backend deployment is required for this UI/metadata increment.

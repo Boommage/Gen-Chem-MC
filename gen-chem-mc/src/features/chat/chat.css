@@ -60,3 +60,9 @@
   .chat-composer-hint { font-size: 11px; }
   .chat-composer { padding: 10px; border-radius: 20px; }
 }
+
+.image-picker { width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--page-background); }
+.image-picker-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.image-dropzone { padding: 20px 12px; margin-top: 12px; border: 2px dashed var(--border); border-radius: 12px; text-align: center; }
+.image-dropzone p { margin: 8px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.image-picker .suggestion-chip { color: var(--green); background: var(--page-background); }

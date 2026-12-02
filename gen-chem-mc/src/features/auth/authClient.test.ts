@@ -282,3 +282,62 @@ describe('signing out', () => {
     expect(changes).toEqual([{ event: 'SIGNED_OUT' }])
   })
 })
+
+
+describe('profile names in Supabase Auth metadata', () => {
+  const metadata = { first_name: 'Jordan', last_name: 'Student' }
+  const named = { ...STUDENT, firstName: 'Jordan', lastName: 'Student' }
+
+  it('sends trimmed signup names as metadata and restores them with the stored session', async () => {
+    let payload: unknown
+    respond = async (_, init) => {
+      payload = JSON.parse(String(init?.body))
+      const value = session(3600)
+      return Response.json({ ...value, user: { ...value.user, user_metadata: metadata } })
+    }
+    const { client } = setup()
+    expect(await client.signUp(STUDENT.email, 'test-only-password', { firstName: ' Jordan ', lastName: ' Student ' })).toEqual({ ok: true, user: named }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    expect(payload).toMatchObject({ data: metadata })
+    expect(await client.restoreSession()).toMatchObject({ kind: 'session', user: named })
+  })
+
+  it('updates names on the signed-in user and persists them for the next restore', async () => {
+    const value = session(3600)
+    store(value)
+    let payload: unknown
+    respond = async (url, init) => {
+      expect(url.pathname).toBe('/auth/v1/user')
+      expect(init?.method).toBe('PUT')
+      payload = JSON.parse(String(init?.body))
+      return Response.json({ ...value.user, user_metadata: metadata })
+    }
+    const { client, changes } = setup()
+    expect(await client.completeProfile(' Jordan ', ' Student ')).toEqual({ ok: true, user: named })
+    expect(payload).toMatchObject({ data: metadata })
+    expect(changes).toContainEqual({ event: 'USER_UPDATED', user: named })
+    expect(await client.restoreSession()).toMatchObject({ kind: 'session', user: named })
+  })
+
+  it.each([401, 403, 500])('maps a profile update HTTP %s without exposing provider messages', async (status) => {
+    store(session(3600))
+    respond = apiError(status)
+    const { client } = setup()
+    expect(await client.completeProfile('Jordan', 'Student')).toEqual({ ok: false, reason: status === 500 ? 'unavailable' : 'session-ended' })
+  })
+
+  it('rejects blank or oversized profile names without contacting Supabase', async () => {
+    store(session(3600))
+    const { client } = setup()
+    for (const [first, last] of [[' ', 'Student'], ['Jordan', ''], ['x'.repeat(101), 'Student']]) {
+      expect(await client.completeProfile(first, last)).toEqual({ ok: false, reason: 'unavailable' })
+    }
+    expect(requests).toEqual([])
+  })
+
+  it('omits malformed metadata so an existing user must complete the profile', async () => {
+    const value = session(3600)
+    store({ ...value, user: { ...value.user, user_metadata: { first_name: 42, last_name: 'x'.repeat(101) } } })
+    const { client } = setup()
+    expect(await client.restoreSession()).toMatchObject({ kind: 'session', user: STUDENT })
+  })
+})

@@ -1,3 +1,4 @@
+import PasswordInput from '../features/auth/PasswordInput'
 import { useRef, useState, type FormEvent } from 'react'
 import { isTcuEmail, normalizeEmail } from '../../shared/tcuEmail'
 import { MIN_PASSWORD_LENGTH, type SignUpResult } from '../features/auth/authClient'
@@ -33,6 +34,8 @@ function failureMessage(failure: Failure): string {
 }
 
 interface FieldErrors {
+  firstName?: string
+  lastName?: string
   email?: string
   password?: string
   confirm?: string
@@ -48,6 +51,8 @@ interface SignUpProps {
 // the requested URL is kept for step 8.
 export default function SignUp({ onSignIn }: SignUpProps) {
   const { signingOut, signUp } = useAuthInternal()
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -55,6 +60,8 @@ export default function SignUp({ onSignIn }: SignUpProps) {
   const [failure, setFailure] = useState<Failure | null>(null)
   const [sentEmail, setSentEmail] = useState('')
   const [busy, setBusy] = useState(false)
+  const firstNameInput = useRef<HTMLInputElement>(null)
+  const lastNameInput = useRef<HTMLInputElement>(null)
   const emailInput = useRef<HTMLInputElement>(null)
   const passwordInput = useRef<HTMLInputElement>(null)
   const confirmInput = useRef<HTMLInputElement>(null)
@@ -64,6 +71,8 @@ export default function SignUp({ onSignIn }: SignUpProps) {
     if (busy || signingOut) return
     // Step 5: every check runs, and every field's error shows at once.
     const errors: FieldErrors = {}
+    if (!firstName.trim() || firstName.trim().length > 100) errors.firstName = 'Enter your first name (up to 100 characters).'
+    if (!lastName.trim() || lastName.trim().length > 100) errors.lastName = 'Enter your last name (up to 100 characters).'
     if (!email.trim()) errors.email = 'Email is required.'
     else if (!isTcuEmail(email)) errors.email = 'Only TCU email addresses (@tcu.edu) can create an account.'
     if (!password) errors.password = 'Password is required.'
@@ -73,21 +82,21 @@ export default function SignUp({ onSignIn }: SignUpProps) {
     if (mismatch) errors.confirm = 'Passwords don’t match.'
     setFieldErrors(errors)
     setFailure(null)
-    if (errors.email || errors.password || errors.confirm) {
+    if (errors.firstName || errors.lastName || errors.email || errors.password || errors.confirm) {
       // 5d clears both passwords, even when 5c also fails; 5c alone keeps them.
       if (mismatch) {
         setPassword('')
         setConfirm('')
       }
       // Both passwords are re-entered after a mismatch, so it starts at the first.
-      const firstInvalid = errors.email ? emailInput : errors.password || mismatch ? passwordInput : confirmInput
+      const firstInvalid = errors.firstName ? firstNameInput : errors.lastName ? lastNameInput : errors.email ? emailInput : errors.password || mismatch ? passwordInput : confirmInput
       firstInvalid.current?.focus()
       return
     }
 
     const normalized = normalizeEmail(email)
     setBusy(true)
-    const result = await signUp(normalized, password)
+    const result = await signUp(normalized, password, { firstName: firstName.trim(), lastName: lastName.trim() })
     // On success the provider replaces this page with the requested one.
     if (result.ok) return
     setBusy(false)
@@ -116,6 +125,20 @@ export default function SignUp({ onSignIn }: SignUpProps) {
 
         <form className="auth-form" noValidate onSubmit={submit} aria-busy={busy}>
           <div className="auth-field">
+            <label className="auth-label" htmlFor="auth-signup-first-name">First name</label>
+            <input ref={firstNameInput} className="auth-input" id="auth-signup-first-name" autoComplete="given-name" maxLength={100}
+              value={firstName} onChange={event => setFirstName(event.target.value)} required
+              aria-invalid={fieldErrors.firstName ? true : undefined} aria-describedby={describedBy('firstName')} />
+            {fieldErrors.firstName && <p className="auth-field-error" id="auth-signup-firstName-error">{fieldErrors.firstName}</p>}
+          </div>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="auth-signup-last-name">Last name</label>
+            <input ref={lastNameInput} className="auth-input" id="auth-signup-last-name" autoComplete="family-name" maxLength={100}
+              value={lastName} onChange={event => setLastName(event.target.value)} required
+              aria-invalid={fieldErrors.lastName ? true : undefined} aria-describedby={describedBy('lastName')} />
+            {fieldErrors.lastName && <p className="auth-field-error" id="auth-signup-lastName-error">{fieldErrors.lastName}</p>}
+          </div>
+          <div className="auth-field">
             <label className="auth-label" htmlFor="auth-signup-email">Email</label>
             <input
               ref={emailInput}
@@ -136,11 +159,10 @@ export default function SignUp({ onSignIn }: SignUpProps) {
 
           <div className="auth-field">
             <label className="auth-label" htmlFor="auth-signup-password">Password</label>
-            <input
+            <PasswordInput label="Password"
               ref={passwordInput}
               id="auth-signup-password"
               className="auth-input"
-              type="password"
               name="password"
               autoComplete="new-password"
               value={password}
@@ -155,11 +177,10 @@ export default function SignUp({ onSignIn }: SignUpProps) {
 
           <div className="auth-field">
             <label className="auth-label" htmlFor="auth-signup-confirm">Confirm password</label>
-            <input
+            <PasswordInput label="Confirm password"
               ref={confirmInput}
               id="auth-signup-confirm"
               className="auth-input"
-              type="password"
               name="confirm-password"
               autoComplete="new-password"
               value={confirm}
@@ -173,7 +194,7 @@ export default function SignUp({ onSignIn }: SignUpProps) {
 
           {/* The one announced error region, as on the sign-in page. */}
           <div role="alert" className={failure ? 'auth-error' : 'auth-visually-hidden'}>
-            {failure ? failureMessage(failure) : [fieldErrors.email, fieldErrors.password, fieldErrors.confirm].filter(Boolean).join(' ')}
+            {failure ? failureMessage(failure) : [fieldErrors.firstName, fieldErrors.lastName, fieldErrors.email, fieldErrors.password, fieldErrors.confirm].filter(Boolean).join(' ')}
             {failure?.reason === 'unavailable' && (
               <button className="auth-secondary" type="button" onClick={() => passwordInput.current?.focus()}>Try again</button>
             )}
