@@ -152,3 +152,7 @@ The hardening pass fixed a title-write outage incorrectly failing an already com
 - [Architecture](architectural-design.md), especially 8.1 and 8.2.8.
 - [Database setup and live enablement](../database-setup.md).
 - [D1 batch semantics](https://developers.cloudflare.com/d1/worker-api/d1-database/).
+
+### December 1 historical-image recovery
+
+If a previously completed message has a missing/corrupt saved image, inference keeps its text with an explicit unavailable-image notice and can continue or accept a reattachment. It must not infer the missing contents. Ownership refusals, new-image validation/storage failures, usage caps and other storage errors still fail through their existing paths. routes.test.ts covers text follow-up and reattachment after deleting the historical object in the test bucket.

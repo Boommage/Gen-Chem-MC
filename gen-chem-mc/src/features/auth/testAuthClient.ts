@@ -5,7 +5,7 @@ import type { AuthChange, AuthClient, SessionResult, SignInResult } from './auth
 // Test-only fake of the auth client (8.2.10: fabricated users, replaced
 // Supabase transport). Each operation resolves when the test says so.
 
-export const STUDENT_A: AuthUser = { id: '0b6f3c1e-8f1a-4c2d-9e3b-5a7d9c1f2e4a', email: 'student.a@tcu.edu' }
+export const STUDENT_A: AuthUser = { id: '0b6f3c1e-8f1a-4c2d-9e3b-5a7d9c1f2e4a', email: 'student.a@tcu.edu' } // ggignore: fabricated auth fixture; mocked transport, no live credentials
 export const STUDENT_B: AuthUser = { id: '7d2e4f6a-1b3c-4d5e-8f9a-0b1c2d3e4f5a', email: 'student.b@tcu.edu' }
 
 export interface Deferred<T> {

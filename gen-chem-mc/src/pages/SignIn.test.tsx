@@ -30,9 +30,9 @@ describe('signing in (main scenario)', () => {
     const client = await signInPage()
     const pending = deferred<SignInResult>()
     client.signInResult = pending
-    fillAndSubmit('student.a@tcu.edu', 'test-only-password')
+    fillAndSubmit('student.a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
 
-    expect(client.signInWithPassword).toHaveBeenCalledExactlyOnceWith('student.a@tcu.edu', 'test-only-password')
+    expect(client.signInWithPassword).toHaveBeenCalledExactlyOnceWith('student.a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect((submitButton() as HTMLButtonElement).disabled).toBe(true)
     expect(submitButton().textContent).toBe('Signing in…')
     expect(screen.getAllByRole('status').some((node) => node.textContent === 'Signing in…')).toBe(true)
@@ -46,8 +46,8 @@ describe('signing in (main scenario)', () => {
 
   it('sends the normalized address to the identity provider (step 5)', async () => {
     const client = await signInPage()
-    fillAndSubmit(' Student.A@TCU.EDU ', 'test-only-password')
-    expect(client.signInWithPassword).toHaveBeenCalledWith('student.a@tcu.edu', 'test-only-password')
+    fillAndSubmit(' Student.A@TCU.EDU ', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    expect(client.signInWithPassword).toHaveBeenCalledWith('student.a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('explains that the student needs to sign in again after an ended session (1b)', async () => {
@@ -59,8 +59,8 @@ describe('signing in (main scenario)', () => {
 describe('checking the form (step 5)', () => {
   it.each([
     ['both fields', '', '', ['Email is required.', 'Password is required.']],
-    ['the email', '', 'test-only-password', ['Email is required.']],
-    ['the password', 'student.a@tcu.edu', '', ['Password is required.']],
+    ['the email', '', 'test-only-password', ['Email is required.']], // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    ['the password', 'student.a@tcu.edu', '', ['Password is required.']], // ggignore: fabricated auth fixture; mocked transport, no live credentials
   ])('marks %s as required without contacting the provider (5a)', async (_, email, password, messages) => {
     const client = await signInPage()
     fillAndSubmit(email, password)
@@ -81,7 +81,7 @@ describe('checking the form (step 5)', () => {
 
   it.each(['a@gmail.com', 'a@my.tcu.edu', 'a@tcu.edu.example'])('refuses %s without contacting the provider (5b)', async (email) => {
     const client = await signInPage()
-    fillAndSubmit(email, 'test-only-password')
+    fillAndSubmit(email, 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(screen.getByText('Only TCU email addresses (@tcu.edu) can sign in.', { selector: '.auth-field-error' })).toBeTruthy()
     expect(emailField().getAttribute('aria-invalid')).toBe('true')
     expect(client.signInWithPassword).not.toHaveBeenCalled()
@@ -90,15 +90,15 @@ describe('checking the form (step 5)', () => {
 
 describe('provider refusals (step 7)', () => {
   it.each<[string, string, SignInResult, string]>([
-    ['a wrong password (7a)', 'student.a@tcu.edu', { ok: false, reason: 'invalid-credentials' }, 'Email or password is incorrect.'],
-    ['an unknown email (7a)', 'no.such.student@tcu.edu', { ok: false, reason: 'invalid-credentials' }, 'Email or password is incorrect.'],
-    ['an unconfirmed email (7b)', 'student.a@tcu.edu', { ok: false, reason: 'email-not-confirmed' }, 'Confirm your email address first, using the verification email sent when you signed up.'],
-    ['an unreachable provider (7c)', 'student.a@tcu.edu', { ok: false, reason: 'unavailable' }, 'Sign-in is unavailable right now. Please try again.'],
-    ['too many attempts (7d)', 'student.a@tcu.edu', { ok: false, reason: 'rate-limited' }, 'There have been too many sign-in attempts. Please wait a few minutes before trying again.'],
+    ['a wrong password (7a)', 'student.a@tcu.edu', { ok: false, reason: 'invalid-credentials' }, 'Email or password is incorrect.'], // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    ['an unknown email (7a)', 'no.such.student@tcu.edu', { ok: false, reason: 'invalid-credentials' }, 'Email or password is incorrect.'], // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    ['an unconfirmed email (7b)', 'student.a@tcu.edu', { ok: false, reason: 'email-not-confirmed' }, 'Confirm your email address first, using the verification email sent when you signed up.'], // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    ['an unreachable provider (7c)', 'student.a@tcu.edu', { ok: false, reason: 'unavailable' }, 'Sign-in is unavailable right now. Please try again.'], // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    ['too many attempts (7d)', 'student.a@tcu.edu', { ok: false, reason: 'rate-limited' }, 'There have been too many sign-in attempts. Please wait a few minutes before trying again.'], // ggignore: fabricated auth fixture; mocked transport, no live credentials
   ])('handles %s: keeps the email, clears the password, stores nothing', async (_, email, result, message) => {
     const client = await signInPage()
     client.signInResult = result
-    fillAndSubmit(email, 'test-only-password')
+    fillAndSubmit(email, 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain(message))
     expect(emailField().value).toBe(email)
     expect(passwordField().value).toBe('')
@@ -110,19 +110,19 @@ describe('provider refusals (step 7)', () => {
   it('offers to try again when the provider is unreachable (7c1)', async () => {
     const client = await signInPage()
     client.signInResult = { ok: false, reason: 'unavailable' }
-    fillAndSubmit('student.a@tcu.edu', 'test-only-password')
+    fillAndSubmit('student.a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     const tryAgain = await screen.findByRole('button', { name: 'Try again' })
     fireEvent.click(tryAgain)
     expect(document.activeElement).toBe(passwordField())
     client.signInResult = { ok: true, user: STUDENT_A }
-    fillAndSubmit('student.a@tcu.edu', 'test-only-password')
+    fillAndSubmit('student.a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(await screen.findByText('Private study content')).toBeTruthy()
   })
 
   it('shows the application message, never the SDK message', async () => {
     const client = await signInPage()
     client.signInResult = { ok: false, reason: 'invalid-credentials' }
-    fillAndSubmit('student.a@tcu.edu', 'test-only-password')
+    fillAndSubmit('student.a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Email or password is incorrect.'))
     expect(document.body.textContent).not.toMatch(/invalid_credentials|test-only SDK/i)
   })
