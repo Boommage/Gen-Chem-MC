@@ -690,8 +690,8 @@ Estimated several times per study session, especially during homework and exam p
 1. The student opens the chat interface.
 2. The system displays the conversation and image-attachment control.
 3. The student selects the image-attachment control.
-4. The system opens the supported file-selection interface.
-5. The student selects an image containing a chemistry problem.
+4. The system shows an image chooser with file browsing and a drag-and-drop area.
+5. The student selects or drops an image containing a chemistry problem. Pasting an image into the composer follows the same validation and preview flow.
 6. The system validates the image file type and size.
 7. The system displays an attachment preview.
 8. The student submits the image with optional text.
@@ -985,12 +985,13 @@ No verified rule identifier specifically governs starting a new conversation.
 
 **Extensions:**
 
-- **1a. The student reopens the timer with a recoverable session.** The system restores the last saved position paused, excludes time while away, and offers Resume, Restart, and End session as in 3b.
+- **1a. The student reloads or reopens the application with a recoverable session.** The system restores the last saved position paused, excludes time while away, and offers Resume, Restart, and End session as in 3b.
 - **1b. The student returns while a finalized session is awaiting save.** The system offers to retry the save with the frozen totals. For a normally completed session, retry rejoins step 5. For an early-ended session, retry rejoins step 4 of `UC-TIME-abandon-study-session`.
 - **3a. The student skips an active break.** The system starts focus immediately and converts the unused part of the break to focus, preserving the selected total. Time already spent on the break remains break time. The flow continues at step 3.
 - **3b. The student pauses.** The system freezes both clocks and offers **Resume**, **Restart**, and **End session**. Resume continues at step 3 from the paused position. Restart follows 3d. End session invokes `UC-TIME-abandon-study-session`. Paused time is excluded.
 - **3c. The connection is temporarily lost.** The system pauses the timer and offers Resume after connection returns. Time spent disconnected is excluded. The position must satisfy `ROB-study-session`.
 - **3d. The student selects Restart while paused.** The system starts a new attempt from the beginning of the original schedule with the same study method. The previous unfinished attempt does not create a log entry. The flow returns to step 2.
+- **3e. The student navigates to Coach, Dashboard, or Progress in the same signed-in app.** The timer continues through focus and break periods, and automatically saves on completion. Returning to Study displays its current position or completed result. Only Study shows study history in the shared sidebar.
 - **5a. Saving fails.** The system reports the failure and retains the finalized totals. The student can retry step 5 for the same session. A retry cannot create a duplicate record.
 
 **Priority:** High (MVP)  
@@ -1356,3 +1357,9 @@ The student may end during focus or break. The save uses the same timed-session 
 - `OI-ACCT-EMAIL-VERIFICATION`: choose an email provider and restore verification by emailed code before release to students.
 - `OI-ACCT-TCU-ONLY`: confirm with Heidi that only `@tcu.edu` addresses can register.
 - Should research consent be collected at sign-up once `OI-IRB` is resolved?
+
+### December 1 usability clarification
+
+Navigating between app sections does not cancel an in-flight Coach response. It continues in its original conversation, saves, and replaces Thinking when finished; returning before completion shows its live pending state. Sign-out/account changes still clear private UI and cancel browser requests. A full reload remains a separate saved-turn recovery path.
+
+Sign-in, sign-up, and confirmation password fields begin masked and offer individually labelled eye buttons inside the input. Toggling does not submit or change the value, and clearing a field resets it to masked. Image paste/drop/browse share the existing single-image MIME, size, dimension and browser-decode validation; ordinary text paste is preserved.

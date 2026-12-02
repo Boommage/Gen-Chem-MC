@@ -476,3 +476,7 @@ Implemented on `feat/acct-sign-in` against supabase-js 2.119.2. Each item was ch
 - **Restore deadline, retry cooldown, and the 1b start-up signal**, described under `AuthProvider` above (`authClient.test.ts`, `AuthProvider.test.tsx`).
 - **No logging in `requireUser`**, replacing the warnings planned in the design (developer decision).
 - **Test fakes:** `src/features/auth/testAuthClient.ts` and `backend/auth/testTokens.ts` hold fabricated students and test-generated keys (8.2.10). Sign-out tests use a stand-in for `SavedCoach` until the chat branch is integrated.
+
+### Password visibility controls
+
+PasswordInput wraps the existing labelled input with an in-field eye button (type=button, Show/Hide label and pressed state). The input ref, autocomplete, validation/error associations, value and submit behavior are preserved. Each password/confirmation field has independent visibility, starts masked and remasks when cleared; visibility is transient component state and never stored or logged. SignIn.test.tsx and SignUp.test.tsx verify toggles, unchanged credentials, no accidental submit, independent confirmation and masking after failure.

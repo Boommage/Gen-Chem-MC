@@ -156,3 +156,9 @@ The hardening pass fixed a title-write outage incorrectly failing an already com
 ### December 1 historical-image recovery
 
 If a previously completed message has a missing/corrupt saved image, inference keeps its text with an explicit unavailable-image notice and can continue or accept a reattachment. It must not infer the missing contents. Ownership refusals, new-image validation/storage failures, usage caps and other storage errors still fail through their existing paths. routes.test.ts covers text follow-up and reattachment after deleting the historical object in the test bucket.
+
+### Coach lifetime and image input
+
+The authenticated Coach view stays mounted while other app sections are visible. Its pending request and polling therefore survive navigation; the shared sidebar receives chat controls only when Coach is active. The auth guard still unmounts private state on sign-out/account change. App.coachNavigation.test.tsx holds a real UI request pending while navigating to Dashboard and verifies completion both before and after returning without resubmission. Existing sign-out cancellation tests remain required.
+
+The image button opens an inline, keyboard-accessible chooser with Choose file and a drop zone. Composer paste/drop and file selection all call readImageFile, retaining one-image limits and original draft text. Escape closes the chooser and returns focus; Remove and New chat discard the preview. Clipboard/file processing retains the existing job/unmount guards so late reads cannot attach to another chat. SavedCoach.test.tsx covers paste, browse/drop, removal, Escape/focus, unsupported/oversized/multiple files, draft preservation and saved payload. No clipboard permission or HTML/remote-image retrieval is needed.

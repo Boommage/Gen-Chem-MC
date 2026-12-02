@@ -265,3 +265,7 @@ Together these are 45 h of midpoints × 1.23 ≈ **55 h, which fits**. Move the 
 _Delegate: running the checks above and reporting what fails; finding every `BR-`, `FEAT-` and `UC-` identifier cited in `docs/` that has no definition; checking that every link in this file resolves._
 
 _Keep human: whether an area with no feature is a missing feature or a use case that should not exist; whether an unenforced rule is an oversight or a decision; and whether a row is really `✅ Verified`. Verify every row you did not write yourself by opening the file at the other end._
+
+### December 1 usability regression coverage
+
+App.studyTimer.test.tsx covers continuous timing and saving across in-app navigation, paused full-reload recovery and sign-out. App.coachNavigation.test.tsx covers returning both before and after a delayed Coach reply without request cancellation or duplicate submission. SavedCoach.test.tsx adds image paste, chooser browse/drop, validation, Remove/New chat, draft preservation and chooser keyboard/focus checks. SignIn.test.tsx and SignUp.test.tsx add password eye controls without changing credential handling. Relevant UC-TIME/UC-CHAT/UC-ACCT verification remains Partial for the outstanding hosted, reliability and provider acceptance paths already listed above.
