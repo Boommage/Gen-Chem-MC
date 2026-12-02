@@ -4,12 +4,15 @@ import { createRoot } from 'react-dom/client'
 import { AuthContext, type AuthContextValue } from '../../src/features/auth/AuthContext'
 import AppLayout from '../../src/components/AppLayout'
 import Coach from '../../src/pages/Coach'
+import Study from '../../src/pages/Study'
+import Progress from '../../src/pages/Progress'
 import AccountMenu from '../../src/features/auth/AccountMenu'
 import '../../src/index.css'
 import '../../src/App.css'
 
 export default function LocalChatTest() {
   const [student, setStudent] = useState<string | null>('a')
+  const [route, setRoute] = useState<'/coach' | '/study' | '/progress' | '/dashboard'>('/coach')
   const getAccessToken = useCallback(async () => student ? 'local-test-' + student : null, [student])
   const auth: AuthContextValue = { state: student ? { status: 'authenticated', user: { id: 'local-test-' + student, email: 'test.student.' + student + '@tcu.edu' } } : { status: 'anonymous' },
     getAccessToken, signOut: async () => { setStudent(null) } }
@@ -21,7 +24,7 @@ export default function LocalChatTest() {
       <span>Current test account: {student?.toUpperCase() ?? 'signed out'}</span>
       <p>Start a message with [test failure] to fail its first response, then use Retry.</p>
     </div>
-    {student ? <AppLayout activeRoute="/coach" onNavigate={() => {}} accountMenu={<AccountMenu />}><Coach /></AppLayout>
+    {student ? <AppLayout key={student} activeRoute={route} onNavigate={setRoute} accountMenu={<AccountMenu />}>{route === '/study' ? <Study /> : route === '/progress' ? <Progress /> : <Coach />}</AppLayout>
       : <p role="status">Signed out of the local fixture. Choose a test student to continue.</p>}
   </AuthContext.Provider>
 }

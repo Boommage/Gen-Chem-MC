@@ -141,6 +141,7 @@ The four active `BNCH` use cases, the `CHAT` use cases with a heading in Section
 - The instructor use cases `UC-BNCH-view-class-baseline-results` and `UC-BNCH-view-common-terms` need instructor sign-in, which no account use case covers yet (`OI-INSTRUCTOR-SIGN-IN`).
 - `UC-CHAT-resume-conversation` requires persisted chat-history storage. `UC-CHAT-share-problem-image` accepts JPEG or PNG images up to 2 MB, 4096 px on either side, and 12 MP; no more than two images are retained in recent context.
 - `UC-GRND-add-course-material` depends on `AS-training-data`. `UC-TIME-run-study-session` must restore state after refresh (`ROB-study-session`). `UC-LOG-view-study-history` must show a saved session within two seconds (`PER-study-log`).
+- The former branch draft `UC-STDY-use-pomodoro-timer` is superseded by the three `TIME` use cases in the inventory.
 - `UC-LOG-log-study-session` awaits `OI-STUDY-METHODS`. `UC-REFL-reflect-after-assessment` uses self-reported results because D2L grade import is postponed.
 - Account use cases also depend on the stated security and consent decisions: `SEC-authentication`, `SEC-grade-consent`, `BR-student-information-confidentiality`, and the applicable `OI-*` entries. `UC-GAME-view-class-leaderboard` additionally requires confirmation of `BR-leaderboard-professor-only`.
 
@@ -954,6 +955,50 @@ No verified rule identifier specifically governs starting a new conversation.
 
 ---
 
+### UC-TIME-run-study-session: Run a timed study session
+
+**UC ID and Name:** `UC-TIME-run-study-session`, Run a timed study session  
+**Created By:** Team 4 (Amarachi Chiemela, Sam Shema)  
+**Date Created:** 2026-11-20  
+**Primary Actor:** student  
+**Secondary Actors:** none  
+**Trigger:** The student selects **Start** or opens the Study timer with a session to recover.  
+**Description:** The student follows a timed schedule of focus and breaks and saves the time spent in each.
+
+**Preconditions:**
+
+- PRE-1. The student can access the Study tab.
+- PRE-2. A valid schedule and a selected study method from `UC-TIME-set-timer-lengths` are ready to start.
+
+**Postconditions:**
+
+- POST-1. The timer has stopped after the final focus period.
+- POST-2. The student's study log contains one timed-session record with actual total, focus, and break times.
+
+**Main Success Scenario:**
+
+1. The student starts the previewed session.
+2. The system starts the first focus period and shows the selected study method, current period, and remaining time.
+3. The student studies or takes a break as indicated. The system advances automatically between scheduled focus and break periods.
+4. When the selected session time is used, the system stops the timer after the final focus period and freezes the accrued times.
+5. The system records the study method and the actual total, focus, and break times once and confirms that the session was saved.
+
+**Extensions:**
+
+- **1a. The student reopens the timer with a recoverable session.** The system restores the last saved position paused, excludes time while away, and offers Resume, Restart, and End session as in 3b.
+- **1b. The student returns while a finalized session is awaiting save.** The system offers to retry the save with the frozen totals. For a normally completed session, retry rejoins step 5. For an early-ended session, retry rejoins step 4 of `UC-TIME-abandon-study-session`.
+- **3a. The student skips an active break.** The system starts focus immediately and converts the unused part of the break to focus, preserving the selected total. Time already spent on the break remains break time. The flow continues at step 3.
+- **3b. The student pauses.** The system freezes both clocks and offers **Resume**, **Restart**, and **End session**. Resume continues at step 3 from the paused position. Restart follows 3d. End session invokes `UC-TIME-abandon-study-session`. Paused time is excluded.
+- **3c. The connection is temporarily lost.** The system pauses the timer and offers Resume after connection returns. Time spent disconnected is excluded. The position must satisfy `ROB-study-session`.
+- **3d. The student selects Restart while paused.** The system starts a new attempt from the beginning of the original schedule with the same study method. The previous unfinished attempt does not create a log entry. The flow returns to step 2.
+- **5a. Saving fails.** The system reports the failure and retains the finalized totals. The student can retry step 5 for the same session. A retry cannot create a duplicate record.
+
+**Priority:** High (MVP)  
+**Frequency of Use:** Once per timed study session.  
+**Business Rules:** none
+
+---
+
 ### UC-ACCT-sign-in: The student signs in to the system
 
 **UC ID and Name:** `UC-ACCT-sign-in`: Sign in to the system
@@ -1025,6 +1070,120 @@ No verified rule identifier specifically governs starting a new conversation.
 
 | Property name | Data type | Validation rule | Security or access concerns | Glossary reference |
 |---|---|---|---|---|
+| Session schedule | Ordered focus and break periods | Uses the previewed schedule. Skipping a break preserves its elapsed break time and the full selected total. | Belongs to the student's session | — |
+| Actual total, focus, and break times | Durations | Nonnegative. Total equals focus plus break. Paused time is excluded. | Access follows `SEC-student-isolation` | — |
+
+Applicable requirements include `USE-core-navigation`, `ROB-study-session`, `ROB-invalid-data`, `PER-study-log`, and `SEC-student-isolation`.
+
+**Related Use Cases:** `UC-TIME-set-timer-lengths` supplies the schedule. `UC-TIME-abandon-study-session` handles early end. `UC-LOG-view-study-history` displays the saved record.  
+**Assumptions:** Normal completion and early end use the same operation to record a timed session. The timer and Log owners still need to agree who provides that operation.  
+**Open Issues:** `OI-TIMER-ALERTS`
+
+---
+
+### UC-TIME-set-timer-lengths: Set focus and break durations
+
+**UC ID and Name:** `UC-TIME-set-timer-lengths`, Set focus and break durations  
+**Created By:** Team 4 (Amarachi Chiemela, Sam Shema)  
+**Date Created:** 2026-11-20  
+**Primary Actor:** student  
+**Secondary Actors:** none  
+**Trigger:** The student opens the Study timer setup.  
+**Description:** The student chooses the total time available and the focus and break lengths for the upcoming session.
+
+**Preconditions:**
+
+- PRE-1. The student can access the Study tab.
+- PRE-2. The timer is in setup.
+
+**Postconditions:**
+
+- POST-1. The student can preview a valid ordered schedule for the selected durations.
+- POST-2. The previewed schedule is ready for `UC-TIME-run-study-session`.
+
+**Main Success Scenario:**
+
+1. The student opens timer setup.
+2. The system presents the 25-, 45-, 60-, and 90-minute presets and the default 25-minute focus and 5-minute break lengths.
+3. The student selects a study method and a total-duration preset or enters a custom total. Selecting **Other** opens a field for the student to enter their study method. The student can edit the focus and break lengths.
+4. The system validates the inputs and previews the ordered focus and break periods. It updates the preview as the student changes valid values.
+5. The student can start the previewed schedule through `UC-TIME-run-study-session`.
+
+**Extensions:**
+
+- **4a. A duration is invalid or incomplete, or the study method is missing.** The system identifies the affected field and prevents Start until the inputs are valid. A valid schedule can still be previewed while the method is missing. The student returns to step 3.
+
+**Priority:** High (MVP)  
+**Frequency of Use:** When a student prepares a timed study session.  
+**Business Rules:** none
+
+**Associated Information:**
+
+| Property name | Data type | Validation rule | Security or access concerns | Glossary reference |
+|---|---|---|---|---|
+| Study method | Selection or text | A student must select one method before starting. Other requires a nonblank description. | Entered by the student | — |
+| Total session duration | Whole minutes | Required. The total must be greater than zero and at most 180 minutes, including scheduled breaks. | Entered by the student | — |
+| Focus and break settings | Whole minutes | Required. See `OI-TIMER-DURATION-LIMITS` for remaining bounds and whether zero is valid for a break. | Entered by the student | — |
+| Session schedule | Ordered focus and break periods | Periods are sequential, begin and end with focus, and sum to the chosen total. | Belongs to the upcoming session | — |
+
+Use the configured period lengths until reaching the end of the schedule. Shorten a final focus period to fit. If the remaining time at the end of a focus period would only form a final break, add it to that focus period. A short final focus period after a full break is allowed. Invalid inputs follow `ROB-invalid-data`.
+
+**Related Use Cases:** `UC-TIME-run-study-session` starts the previewed schedule.  
+**Assumptions:** The student can preview the schedule before deciding whether to start.  
+**Open Issues:** `OI-TIMER-DURATION-LIMITS` for the remaining focus and break bounds.
+
+---
+
+### UC-TIME-abandon-study-session: End a study session early
+
+**UC ID and Name:** `UC-TIME-abandon-study-session`, End a study session early  
+**Created By:** Team 4 (Amarachi Chiemela, Sam Shema)  
+**Date Created:** 2026-11-20  
+**Primary Actor:** student  
+**Secondary Actors:** none  
+**Trigger:** The student selects **End session** while the timer is paused.  
+**Description:** The student stops a timed session before its scheduled finish and saves the time accrued so far.
+
+**Preconditions:**
+
+- PRE-1. A paused timed session exists for the student and has not been finalized.
+
+**Postconditions:**
+
+- POST-1. The timer has stopped and the ended countdown cannot resume.
+- POST-2. The student's study log contains one record with the actual total, focus, and break times accrued before the session ended.
+
+**Main Success Scenario:**
+
+1. The student opens the paused timer controls.
+2. The student selects **End session**.
+3. The system ends the timer and freezes the accrued focus and break times at the paused position.
+4. The system saves the study method and the accrued total, focus, and break times once, confirms the save, and makes timer setup available again.
+
+**Extensions:**
+
+- **1a. The student reopens an already paused session and selects End session.** The system continues at step 3 from the saved paused position.
+- **2a. The student chooses Resume or Restart.** The system follows `UC-TIME-run-study-session` and does not finalize a record for the paused attempt.
+- **4a. Saving fails.** The system reports the failure and retains the finalized totals for retry. If the student returns later, the timer offers to retry the save. Each retry uses the same finalized session and can produce only one record.
+
+**Priority:** High (MVP)  
+**Frequency of Use:** When a student chooses to end a timed session early.  
+**Business Rules:** none
+
+**Associated Information:**
+
+| Property name | Data type | Validation rule | Security or access concerns | Glossary reference |
+|---|---|---|---|---|
+| Actual total, focus, and break times | Durations | Nonnegative. Total equals focus plus break. Paused and unused scheduled time are excluded. | Access follows `SEC-student-isolation` | — |
+
+The student may end during focus or break. The save uses the same timed-session recording operation as normal completion. Applicable requirements include `ROB-invalid-data` and `SEC-student-isolation`.
+
+**Related Use Cases:** `UC-TIME-run-study-session` provides the running or recovered session. `UC-LOG-view-study-history` displays the saved record.  
+**Assumptions:** The same recording operation accepts both normally completed and early-ended sessions.  
+**Open Issues:** The timer and Log owners still need to agree who provides the timed-session recording operation.
+**Related Use Cases:** no study log use case is defined yet. The record supports `FEAT-study-session-log`.  
+**Assumptions:** The study log can receive a single record for a timed session.  
+**Open Issues:** `OI-TIMER-DURATION-LIMITS`, `OI-TIMER-ALERTS`
 | Email address | string | Required; valid email format; ends in `@tcu.edu` | Shown only to the student it belongs to. Display data, not the identity key. | — |
 | Password | string | Required; length and strength rules are set by the identity provider | Never stored or logged by the application; sent only to the identity provider | — |
 | Student ID (`AuthUser.id`) | string (UUID) | Issued by the identity provider | Stable identity used to own records; never accepted from the client | — |

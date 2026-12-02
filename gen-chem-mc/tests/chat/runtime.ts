@@ -20,7 +20,7 @@ export async function startChatRuntime(persist?: string) {
     const origin = await mf.ready
     const db = await mf.getD1Database('DB')
     await db.exec('CREATE TABLE IF NOT EXISTS __local_test_migrations (name TEXT PRIMARY KEY)')
-    for (const name of ['0001_conversations', '0002_conversation_retention', '0003_chat_delivery']) {
+    for (const name of ['0001_conversations', '0002_conversation_retention', '0003_chat_delivery', '0004_study_sessions', '0005_study_session_deletion', '0006_timer_history']) {
       if (await db.prepare('SELECT name FROM __local_test_migrations WHERE name = ?').bind(name).first()) continue
       const sql = await readFile(new URL(`../../migrations/${name}.sql`, import.meta.url), 'utf8')
       await db.batch([...unstable_splitSqlQuery(sql).map(statement => db.prepare(statement)),
