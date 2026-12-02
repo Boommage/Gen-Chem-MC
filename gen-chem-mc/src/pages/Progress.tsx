@@ -103,8 +103,10 @@ export default function Progress() {
   }, [request, signOut])
 
   useEffect(() => {
-    void loadHistory()
+    let disposed = false
+    void Promise.resolve().then(() => { if (!disposed) void loadHistory() })
     return () => {
+      disposed = true
       historyRequest.current?.abort()
       saveRequest.current?.abort()
       deleteRequest.current?.abort()

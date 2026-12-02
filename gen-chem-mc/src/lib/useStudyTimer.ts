@@ -1,39 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { StudyPeriod } from './studySchedule'
 import { advanceStudyTimer, createStudyTimer, readStudyMethod, skipStudyBreak, type StudyTimerSnapshot } from './studyTimer'
-import { readStudyTimerCheckpoint, STUDY_TIMER_STORAGE_KEY, writeStudyTimerCheckpoint } from './studyTimerStorage'
-
+import { discardLegacyTimers, readStudyTimerCheckpoint, studyTimerKey, writeStudyTimerCheckpoint } from './studyTimerStorage'
 export { STUDY_TIMER_STORAGE_KEY } from './studyTimerStorage'
-
-const POLL_MS = 250
 
 type TimerView =
   | { mode: 'waiting' | 'setup' | 'unavailable'; snapshot: null }
   | { mode: 'running' | 'paused' | 'ended'; snapshot: StudyTimerSnapshot }
 
-function readCurrentTimer(snapshot: StudyTimerSnapshot): StudyTimerSnapshot {
-  if (snapshot.runningSinceMs === null) return snapshot
-  return advanceStudyTimer(snapshot, Date.now() - snapshot.runningSinceMs)
+function currentTimer(saved: StudyTimerSnapshot) {
+  if (saved.runningSinceMs === null) return saved
+  const now = Date.now()
+  const next = advanceStudyTimer(saved, now - saved.runningSinceMs)
+  return { ...next, runningSinceMs: next.ended ? null : now,
+    ...(next.ended ? { endedAt: new Date(now - Math.max(0, now - saved.runningSinceMs - (next.elapsedMs - saved.elapsedMs))).toISOString() } : {}) }
 }
-
 function timerView(snapshot: StudyTimerSnapshot): TimerView {
-  const mode = snapshot.ended ? 'ended' : snapshot.runningSinceMs === null ? 'paused' : 'running'
-  return { mode, snapshot }
+  return { mode: snapshot.ended ? 'ended' : snapshot.runningSinceMs === null ? 'paused' : 'running', snapshot }
 }
-
-export function useStudyTimer() {
+export function useStudyTimer(ownerId: string) {
   const live = useRef<StudyTimerSnapshot | null>(null)
   const [view, setView] = useState<TimerView>({ mode: 'waiting', snapshot: null })
   const [storageError, setStorageError] = useState(false)
-
   const checkpoint = useCallback((snapshot: StudyTimerSnapshot) => {
-    try {
-      return writeStudyTimerCheckpoint(localStorage, snapshot)
-    } catch {
-      return false
-    }
-  }, [])
-
+    if (snapshot.ownerId !== ownerId) return false
+    try { return writeStudyTimerCheckpoint(localStorage, snapshot) } catch { return false }
+  }, [ownerId])
   const publish = useCallback((snapshot: StudyTimerSnapshot) => {
     live.current = snapshot
     setStorageError(!checkpoint(snapshot))
@@ -44,132 +36,99 @@ export function useStudyTimer() {
     let interval: number | undefined
     let release: (() => void) | undefined
     const abort = new AbortController()
-
+    function freeze() {
+      const saved = live.current
+      if (!saved || saved.ended || saved.runningSinceMs === null) return
+      publish({ ...currentTimer(saved), runningSinceMs: null })
+    }
     function openTimer() {
       try {
-        const saved = readStudyTimerCheckpoint(localStorage)
+        discardLegacyTimers(localStorage)
+        const saved = readStudyTimerCheckpoint(localStorage, ownerId)
         if (saved) {
-          const current = readCurrentTimer(saved)
-          if (current.ended) publish(current)
-          else {
-            // Keep the saved elapsed time and its timestamp together until the next action.
-            live.current = saved
-            setView(timerView(current))
-          }
-        } else {
-          setView({ mode: 'setup', snapshot: null })
-        }
-      } catch {
-        setView({ mode: 'unavailable', snapshot: null })
-        return
-      }
-
+          // A recovered checkpoint never counts time while the page was away.
+          const recovered = { ...saved, runningSinceMs: null }
+          live.current = recovered
+          if (!saved.ended) checkpoint(recovered)
+          else setStorageError(!checkpoint(saved))
+          setView(timerView(recovered))
+        } else setView({ mode: 'setup', snapshot: null })
+      } catch { setView({ mode: 'unavailable', snapshot: null }); return }
       interval = window.setInterval(() => {
-        const saved = live.current
-        if (!saved || saved.runningSinceMs === null) return
-
-        const current = readCurrentTimer(saved)
-        if (current.ended) publish(current)
-        else setView(timerView(current))
-      }, POLL_MS)
+        if (live.current?.runningSinceMs !== null && live.current) publish(currentTimer(live.current))
+      }, 250)
     }
-
+    window.addEventListener('offline', freeze)
+    window.addEventListener('pagehide', freeze)
+    if (!ownerId) return () => abort.abort()
     if (navigator.locks) {
-      // One Study tab can update the browser checkpoint at a time.
-      void navigator.locks.request(STUDY_TIMER_STORAGE_KEY, { signal: abort.signal }, () => {
+      void navigator.locks.request(studyTimerKey(ownerId), { signal: abort.signal }, () => {
         if (abort.signal.aborted) return
-        return new Promise<void>((resolve) => {
-          release = resolve
-          openTimer()
-        })
-      }).catch(() => {
-        if (!abort.signal.aborted) setView({ mode: 'unavailable', snapshot: null })
-      })
-    } else {
-      openTimer()
-    }
-
+        return new Promise<void>(resolve => { release = resolve; openTimer() })
+      }).catch(() => { if (!abort.signal.aborted) setView({ mode: 'unavailable', snapshot: null }) })
+    } else openTimer()
     return () => {
       abort.abort()
       window.clearInterval(interval)
+      window.removeEventListener('offline', freeze)
+      window.removeEventListener('pagehide', freeze)
+      const saved = live.current
+      if (saved && !saved.ended) checkpoint({ ...currentTimer(saved), runningSinceMs: null })
       live.current = null
       release?.()
     }
-  }, [publish])
+  }, [ownerId, checkpoint, publish])
 
   function begin(snapshot: StudyTimerSnapshot) {
+    if (!ownerId || snapshot.ownerId !== ownerId) return false
     const running = { ...snapshot, runningSinceMs: Date.now() }
-    if (!checkpoint(running)) {
-      setStorageError(true)
-      return false
-    }
+    if (!checkpoint(running)) { setStorageError(true); return false }
     live.current = running
     setStorageError(false)
     setView(timerView(running))
     return true
   }
-
-  function start(plan: readonly StudyPeriod[], method: string) {
+  function start(plan: readonly StudyPeriod[], method: string, configuration?: { focusMinutes: number; breakMinutes: number }) {
     const selectedMethod = readStudyMethod(method)
     if (view.mode !== 'setup' || live.current || !selectedMethod) return false
-    return begin(createStudyTimer(crypto.randomUUID(), plan, selectedMethod))
+    return begin({ ...createStudyTimer(crypto.randomUUID(), plan, selectedMethod), ownerId,
+      startedAt: new Date().toISOString(), focusIntervalMs: (configuration?.focusMinutes ?? plan[0].minutes) * 60_000,
+      breakIntervalMs: (configuration?.breakMinutes ?? plan.find(p => p.kind === 'break')?.minutes ?? 1) * 60_000 })
   }
-
   function pause() {
     const saved = live.current
-    if (saved && saved.runningSinceMs !== null) publish({ ...readCurrentTimer(saved), runningSinceMs: null })
+    if (saved && saved.runningSinceMs !== null) publish({ ...currentTimer(saved), runningSinceMs: null })
   }
-
   function resume() {
     const saved = live.current
     if (saved && saved.runningSinceMs === null && !saved.ended) begin(saved)
   }
-
   function restart() {
     const saved = live.current
     if (saved && saved.runningSinceMs === null && !saved.ended) {
-      begin({ ...saved, id: crypto.randomUUID(), periods: saved.originalPeriods, elapsedMs: 0 })
+      begin({ ...saved, id: crypto.randomUUID(), startedAt: new Date().toISOString(), endedAt: undefined,
+        periods: saved.originalPeriods, elapsedMs: 0 })
     }
   }
-
   function skipBreak() {
     const saved = live.current
     if (saved && saved.runningSinceMs !== null) {
-      const now = Date.now()
-      const current = advanceStudyTimer(saved, now - saved.runningSinceMs)
-      publish(current.ended ? current : { ...skipStudyBreak(current), runningSinceMs: now })
+      const current = currentTimer(saved)
+      publish(current.ended ? current : skipStudyBreak(current))
     }
   }
-
   function endSession() {
     const saved = live.current
-    if (saved && saved.runningSinceMs === null && !saved.ended) publish({ ...saved, ended: true })
+    if (saved && saved.runningSinceMs === null && !saved.ended) publish({ ...saved, ended: true, endedAt: new Date().toISOString() })
   }
-
   function retryBrowserSave() {
-    const saved = live.current
-    if (saved?.ended) setStorageError(!checkpoint(saved))
+    if (live.current?.ended) setStorageError(!checkpoint(live.current))
   }
-
   function newSession() {
-    const saved = live.current
-    if (!saved?.ended) return
-    if (!checkpoint(saved)) {
-      setStorageError(true)
-      return
-    }
-
-    try {
-      localStorage.removeItem(STUDY_TIMER_STORAGE_KEY)
-    } catch {
-      setStorageError(true)
-      return
-    }
-
+    if (!live.current?.ended || !checkpoint(live.current)) return
+    try { localStorage.removeItem(studyTimerKey(ownerId)) } catch { setStorageError(true); return }
     live.current = null
-    setStorageError(false)
     setView({ mode: 'setup', snapshot: null })
   }
-
   return { view, storageError, start, pause, resume, restart, skipBreak, endSession, retryBrowserSave, newSession }
 }

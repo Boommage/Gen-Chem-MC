@@ -1,4 +1,9 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { SidebarContext } from '../components/SidebarContext'
+import StudyHistory from '../components/StudyHistory'
+import { useAuth } from '../features/auth/useAuth'
+import { useStudyHistory } from '../lib/useStudyHistory'
 import PageHeader from '../components/PageHeader'
 import { StudyTimerSession } from '../components/StudyTimerSession'
 import { buildStudySchedule, readStudyMinutes, STUDY_TIMER_MAX_MINUTES, STUDY_TIMER_PRESETS } from '../lib/studySchedule'
@@ -13,7 +18,12 @@ export default function Study() {
   const [totalTouched, setTotalTouched] = useState(false)
   const [methodChoice, setMethodChoice] = useState('')
   const [customMethod, setCustomMethod] = useState('')
-  const timer = useStudyTimer()
+  const { state } = useAuth()
+  const ownerId = state.status === 'authenticated' ? state.user.id : ''
+  const timer = useStudyTimer(ownerId)
+  const history = useStudyHistory(ownerId, timer.view.snapshot)
+  const sidebar = useContext(SidebarContext)
+  const historyView = <StudyHistory {...history} />
 
   const usesCustomMethod = methodChoice === 'other'
   const method = readStudyMethod(usesCustomMethod ? customMethod : methodChoice)
@@ -27,6 +37,7 @@ export default function Study() {
 
   return (
     <>
+      {sidebar ? createPortal(historyView, sidebar) : historyView}
       <PageHeader title="Plan a study session" subtitle="Choose an approach and set one clear intention before you begin." />
       <section className="study-timer" aria-labelledby="study-timer-heading">
         <h2 id="study-timer-heading">Study timer</h2>
@@ -111,7 +122,7 @@ export default function Study() {
               )}
               <button className="study-timer-primary" type="button" disabled={!schedule || !method}
                 onClick={() => {
-                  if (schedule && method && timer.start(schedule, method)) {
+                  if (schedule && method && timer.start(schedule, method, { focusMinutes: focusMinutes!, breakMinutes: breakMinutes! })) {
                     setMethodChoice('')
                     setCustomMethod('')
                   }
@@ -122,7 +133,7 @@ export default function Study() {
             </div>
           </>
         ) : (
-          <StudyTimerSession timer={timer} />
+          <StudyTimerSession timer={timer} history={history} />
         )}
       </section>
     </>

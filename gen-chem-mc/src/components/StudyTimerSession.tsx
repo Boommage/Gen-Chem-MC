@@ -1,7 +1,8 @@
 import { formatStudyClock, getStudyTimerProgress } from '../lib/studyTimer'
+import type { useStudyHistory } from '../lib/useStudyHistory'
 import type { useStudyTimer } from '../lib/useStudyTimer'
 
-export function StudyTimerSession({ timer }: { timer: ReturnType<typeof useStudyTimer> }) {
+export function StudyTimerSession({ timer, history }: { timer: ReturnType<typeof useStudyTimer>; history: ReturnType<typeof useStudyHistory> }) {
   const { view, storageError, pause, resume, restart, skipBreak, endSession, retryBrowserSave, newSession } = timer
 
   if (view.mode === 'waiting') {
@@ -26,7 +27,7 @@ export function StudyTimerSession({ timer }: { timer: ReturnType<typeof useStudy
             Browser save couldn’t finish. Keep this tab open and retry.
           </p>
         ) : (
-          <p role="status">Study history is unavailable. This result is pending in this browser.</p>
+          <p role="status">{history.sessions.some(session => session.id === snapshot.id) ? 'Saved to study history.' : history.saving ? 'Saving to study history…' : 'This result is pending in this browser until the history save is confirmed.'}</p>
         )}
         <dl className="study-timer-totals">
           <div><dt>Study method</dt><dd className="study-timer-method-value">{snapshot.method ?? 'Unspecified'}</dd></div>
@@ -62,20 +63,7 @@ export function StudyTimerSession({ timer }: { timer: ReturnType<typeof useStudy
           <button className="study-timer-primary" type="button" onClick={pause}>Pause</button>
         ) : (
           <>
-            <button classN
-
-
-
-
-
-
-
-
-
-
-
-
-            ame="study-timer-primary" type="button" onClick={resume}>Resume</button>
+            <button className="study-timer-primary" type="button" onClick={resume}>Resume</button>
             <button type="button" onClick={restart}>Restart</button>
             <button type="button" onClick={endSession}>End session</button>
           </>

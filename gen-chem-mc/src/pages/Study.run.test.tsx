@@ -1,7 +1,13 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { STUDY_TIMER_STORAGE_KEY } from '../lib/useStudyTimer'
+import { studyTimerKey } from '../lib/studyTimerStorage'
+const STUDY_TIMER_STORAGE_KEY = studyTimerKey('study-test-owner')
 import Study from './Study'
+vi.mock('../features/auth/useAuth', () => ({ useAuth: () => ({
+  state: { status: 'authenticated', user: { id: 'study-test-owner', email: null } },
+  getAccessToken: testToken, signOut: testSignOut,
+}) }))
+const { testToken, testSignOut } = vi.hoisted(() => ({ testToken: async () => null, testSignOut: async () => {} }))
 
 function startShortSession() {
   fireEvent.change(screen.getByLabelText('Study method'), { target: { value: 'Flashcards' } })
@@ -42,7 +48,7 @@ describe('Study session countdown', () => {
     expect(screen.getByRole('timer', { name: 'Break remaining' }).textContent).toBe('01:00')
   })
 
-  it('keeps the skipped schedule running across reload and preserves the finished result', () => {
+  it('pauses the skipped schedule across reload and preserves the finished result', () => {
     const initial = render(<Study />)
     startShortSession()
     tick(80_000)
@@ -52,10 +58,11 @@ describe('Study session countdown', () => {
 
     tick(20_000)
     const recovered = render(<Study />)
-    expect(screen.getByRole('button', { name: 'Pause' })).toBeDefined()
-    expect(screen.getByRole('timer', { name: 'Focus remaining' }).textContent).toBe('01:10')
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeDefined()
+    expect(screen.getByRole('timer', { name: 'Focus remaining' }).textContent).toBe('01:30')
     expect(screen.getByText('Study method: Flashcards')).toBeDefined()
-    tick(70_000)
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
+    tick(90_000)
     expect(screen.getByRole('heading', { name: 'Session complete' })).toBeDefined()
     const finalized = localStorage.getItem(STUDY_TIMER_STORAGE_KEY)
     expect(finalized).not.toBeNull()
@@ -70,33 +77,30 @@ describe('Study session countdown', () => {
     if (finalized) expect(localStorage.getItem(`${STUDY_TIMER_STORAGE_KEY}:pending:${JSON.parse(finalized).id}`)).toBe(finalized)
   })
 
-  it('finalizes a session that expires while Study is closed', () => {
+  it('recovers paused without counting time while Study is closed', () => {
     const attempt = render(<Study />)
     startShortSession()
     tick(30_000)
     attempt.unmount()
     tick(200_000)
-
     render(<Study />)
-    expect(screen.getByRole('heading', { name: 'Session complete' })).toBeDefined()
-    expect(screen.getByText('Flashcards')).toBeDefined()
-    const finalized = JSON.parse(localStorage.getItem(STUDY_TIMER_STORAGE_KEY) ?? '{}')
-    expect(finalized).toMatchObject({ elapsedMs: 180_000, ended: true, method: 'Flashcards' })
-    fireEvent.click(screen.getByRole('button', { name: 'New session' }))
-    expect(screen.getByLabelText('Study method')).toHaveProperty('value', '')
-    expect(screen.getByRole('button', { name: 'Start' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeDefined()
+    expect(screen.getByText('Session remaining: 02:30')).toBeDefined()
   })
 
-  it('keeps running through a connection loss', () => {
+  it('pauses on connection loss and waits for explicit Resume', () => {
     render(<Study />)
     startShortSession()
     tick(65_000)
     fireEvent(window, new Event('offline'))
     tick(12_000)
-    expect(screen.getByRole('timer', { name: 'Break remaining' }).textContent).toBe('00:43')
-    expect(screen.queryByRole('button', { name: 'End session' })).toBeNull()
+    expect(screen.getByRole('timer', { name: 'Break remaining' }).textContent).toBe('00:55')
+    expect(screen.getByRole('button', { name: 'End session' })).toBeDefined()
     fireEvent(window, new Event('online'))
     tick(43_000)
+    expect(screen.getByRole('timer', { name: 'Break remaining' }).textContent).toBe('00:55')
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
+    tick(55_000)
     expect(screen.getByRole('timer', { name: 'Focus remaining' }).textContent).toBe('01:00')
   })
 
@@ -125,7 +129,6 @@ describe('Study session countdown', () => {
 
     render(<Study />)
     expect(screen.getByText('Study method: Concept mapping')).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
     fireEvent.click(screen.getByRole('button', { name: 'End session' }))
     expect(screen.getByText('Concept mapping')).toBeDefined()
     const frozen = JSON.parse(localStorage.getItem(STUDY_TIMER_STORAGE_KEY) ?? '{}')

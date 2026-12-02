@@ -1,6 +1,11 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import Study from './Study'
+vi.mock('../features/auth/useAuth', () => ({ useAuth: () => ({
+  state: { status: 'authenticated', user: { id: 'study-test-owner', email: null } },
+  getAccessToken: testToken, signOut: testSignOut,
+}) }))
+const { testToken, testSignOut } = vi.hoisted(() => ({ testToken: async () => null, testSignOut: async () => {} }))
 
 afterEach(cleanup)
 
@@ -23,7 +28,7 @@ describe('Study timer setup', () => {
     fireEvent.change(screen.getByLabelText('Total (minutes)'), { target: { value: '24' } })
     fireEvent.change(screen.getByLabelText('Focus (minutes)'), { target: { value: '10' } })
     fireEvent.change(screen.getByLabelText('Break (minutes)'), { target: { value: '2' } })
-    expect(screen.getByRole('status').textContent).toBe('24 minutes total')
+    expect(screen.getAllByRole('status').find(node => node.textContent?.includes('minutes total'))?.textContent).toBe('24 minutes total')
     expect(periods.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Focus10 min', 'Break2 min', 'Focus12 min',
     ])
@@ -49,6 +54,6 @@ describe('Study timer setup', () => {
 
     fireEvent.change(focus, { target: { value: '25' } })
     fireEvent.change(breakLength, { target: { value: '5' } })
-    expect(screen.getByRole('status').textContent).toBe('180 minutes total')
+    expect(screen.getAllByRole('status').find(node => node.textContent?.includes('minutes total'))?.textContent).toBe('180 minutes total')
   })
 })

@@ -13,6 +13,11 @@ export type TimedStudyPeriod = { kind: StudyPeriod['kind']; durationMs: number }
 
 export type StudyTimerSnapshot = {
   id: string
+  ownerId?: string
+  startedAt?: string
+  endedAt?: string
+  focusIntervalMs?: number
+  breakIntervalMs?: number
   periods: TimedStudyPeriod[]
   elapsedMs: number
   ended: boolean
@@ -105,7 +110,7 @@ export function parseStudyTimerSnapshot(raw: string): StudyTimerSnapshot | null 
   if (totalMs > STUDY_TIMER_MAX_MINUTES * MINUTE_MS || originalTotalMs !== totalMs
     || elapsedMs > totalMs || (!ended && elapsedMs === totalMs)) return null
 
-  return { id, periods, elapsedMs, ended, method: readStudyMethod(method), originalPeriods, runningSinceMs: ended ? null : runningSinceMs }
+  return { ...value as StudyTimerSnapshot, id, periods, elapsedMs, ended, method: readStudyMethod(method), originalPeriods, runningSinceMs: ended ? null : runningSinceMs }
 }
 
 export function formatStudyClock(seconds: number) {
