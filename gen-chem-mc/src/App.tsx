@@ -1,3 +1,4 @@
+import AccountMenu from './features/auth/AccountMenu'
 import { useEffect, useState } from 'react'
 import AppLayout from './components/AppLayout'
 import Coach from './pages/Coach'
@@ -41,7 +42,7 @@ function App() {
   const Page = routes[route]
 
   return (
-    <AppLayout activeRoute={route} onNavigate={navigate}>
+    <AppLayout activeRoute={route} onNavigate={navigate} accountMenu={<AccountMenu />}>
       <Page />
     </AppLayout>
   )

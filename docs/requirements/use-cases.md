@@ -3,7 +3,7 @@
 **Project:** Gen Chem Metacognition
 **Team:** Team #4
 **Client:** Heidi Conrad - TCU Chemistry
-**Version:** 0.3
+**Version:** 0.7
 
 ---
 
@@ -33,6 +33,9 @@ _Within one use case, `PRE-1`, `POST-1`, and the step numbers are local and may 
 | 2026-11-16 | 0.2 | Merged the master use-case inventory into the use-case list and recorded its scope, dependencies, and open items in this document. | Team 4 |
 | 2026-11-19 | 0.3 | Add use cases for `CHAT` area code | Giang Tran |
 | 2026-11-20 | 0.4 | Applied the client's answers to `BNCH`: the baseline assessment is mandatory, one-time, covers study habits and chemistry knowledge, and uses questions the instructor provides to the team. Revised `UC-BNCH-complete-baseline-assessment` and `UC-BNCH-view-baseline-results`; added `UC-BNCH-view-class-baseline-results` and `UC-BNCH-view-common-terms`; withdrew `UC-BNCH-retake-baseline-assessment`. | Amarachi Chiemela, Sam Shema |
+| 2026-11-29 | 0.5 | Specified `UC-ACCT-sign-in` and `UC-ACCT-sign-out` for the Supabase login increment: `@tcu.edu` email and password sign-in, required email verification, password reset deferred, and no baseline gate until `UC-BNCH-complete-baseline-assessment` is built. | Giang Tran, Aria |
+| 2026-11-29 | 0.6 | Design review of `UC-ACCT-sign-in` and `UC-ACCT-sign-out`: sign-in opens the requested page or the dashboard (step 8, 8a); added extension 1c (provider unreachable during restore); method-neutral email verification (7b1); stated the revocation window; cited `BR-student-information-confidentiality` as confirmed; filed `OI-ACCT-TCU-ONLY` and `OI-ACCT-BASELINE-GATE`. | Giang Tran, Aria |
+| 2026-12-01 | 0.7 | Specified `UC-ACCT-sign-up`: `@tcu.edu` email and password with an 8-character minimum, signed in immediately. Email verification is off for this increment until an email provider is chosen (`OI-ACCT-EMAIL-VERIFICATION`); an already-registered address is reported (`OI-ACCT-SIGNUP-ENUMERATION`). Password reset and research consent deferred. | Giang Tran, Aria |
 
 ---
 
@@ -122,7 +125,7 @@ _[Your area codes, then a table of every use case by area. Write this list first
 | `REFL` | `FEAT-reflection`: Reflection (MVP) | `UC-REFL-reflect-after-session`: Reflect after completing a study session; `UC-REFL-reflect-after-assessment`: Reflect after a quiz or exam; `UC-REFL-view-past-reflections`: Review past reflection entries |
 | `MODE` | `FEAT-chat-modes`: Chat Modes (Candidate; `OI-MODES`) | `UC-MODE-choose-coaching-style`: Choose supportive or concise coaching style |
 | `PLAN` | `FEAT-study-planning`: Study Planning (Candidate; confirm compliance with `BR-no-content-teaching`) | `UC-PLAN-create-study-plan`: Plan study-session timing and duration; `UC-PLAN-adjust-study-plan`: Modify an existing study plan |
-| `ACCT` | `FEAT-account-consent`: Account & Consent (Candidate; `OI-ANONYMITY`, `OI-IRB`, `OI-PRIVACY`) | `UC-ACCT-sign-in`: Sign in to the system; `UC-ACCT-sign-out`: Sign out of the system; `UC-ACCT-use-anonymously`: Use the system without identification; `UC-ACCT-give-research-consent`: Consent to data linking for research; `UC-ACCT-withdraw-research-consent`: Withdraw prior research consent; `UC-ACCT-delete-my-data`: Delete my account data |
+| `ACCT` | `FEAT-account-consent`: Account & Consent (Candidate; `OI-ANONYMITY`, `OI-IRB`, `OI-PRIVACY`) | `UC-ACCT-sign-in`: Sign in to the system; `UC-ACCT-sign-out`: Sign out of the system; `UC-ACCT-sign-up`: Create an account; `UC-ACCT-use-anonymously`: Use the system without identification; `UC-ACCT-give-research-consent`: Consent to data linking for research; `UC-ACCT-withdraw-research-consent`: Withdraw prior research consent; `UC-ACCT-delete-my-data`: Delete my account data |
 | `SAFE` | `FEAT-safety-escalation`: Safety Escalation (Candidate; `OI-SAFETY-ESCALATION`) | `UC-SAFE-respond-to-distress`: Get support resources when expressing distress |
 | `GRAD` | `FEAT-d2l-grades-read`: D2L Grades (Postponed) | `UC-GRAD-import-grades`: Import grades from D2L |
 | `TRAK` | `FEAT-assignment-tracker`: Assignment Tracker (Postponed) | `UC-TRAK-sync-assignment-deadlines`: Sync assignment deadlines |
@@ -131,7 +134,7 @@ _[Your area codes, then a table of every use case by area. Write this list first
 
 ### 3.1 Specification Status and Dependencies
 
-The four active `BNCH` use cases and the `CHAT` use cases with a heading in Section 4 are specified there. All other entries above are inventory records awaiting their own full Section 4 specifications; their identifiers and scope classifications are retained here so they can be reviewed and traced without inventing unapproved behavior.
+The four active `BNCH` use cases, the `CHAT` use cases with a heading in Section 4, and `UC-ACCT-sign-in`, `UC-ACCT-sign-out`, and `UC-ACCT-sign-up` are specified there. All other entries above are inventory records awaiting their own full Section 4 specifications; their identifiers and scope classifications are retained here so they can be reviewed and traced without inventing unapproved behavior.
 
 - `UC-BNCH-retake-baseline-assessment` is withdrawn: the client confirmed the assessment is one-time. Its identifier is kept so it is never reused.
 - The instructor use cases `UC-BNCH-view-class-baseline-results` and `UC-BNCH-view-common-terms` need instructor sign-in, which no account use case covers yet (`OI-INSTRUCTOR-SIGN-IN`).
@@ -947,3 +950,249 @@ No verified rule identifier specifically governs starting a new conversation.
 **Limits:** twenty conversations per list page, fifty messages per message page; existing text/image inference bounds are independent of retained display history. Retention is fourteen days from the last saved message, with immediate access refusal at expiration and bounded hourly physical cleanup.
 
 **Open integration:** real Supabase session verification and the app-entry/baseline gate are owned by the login team. End-to-end two-real-account verification is required before this use case is marked Verified.
+
+---
+
+### UC-ACCT-sign-in: The student signs in to the system
+
+**UC ID and Name:** `UC-ACCT-sign-in`: Sign in to the system
+**Created By:** Team 4 (Giang Tran, Aria)
+**Date Created:** 2026-11-29
+**Primary Actor:** student
+**Secondary Actors:** Supabase Auth (identity provider)
+**Trigger:** The student opens the application without an active session, or opens a page that requires sign-in.
+**Description:** The student proves their identity with their TCU email and password so the system can keep their saved chats and other data private to them. After a successful sign-in the system restores the session on later visits until it expires or the student signs out.
+
+**Preconditions:**
+
+- PRE-1. The student has an account with a `@tcu.edu` email address.
+- PRE-2. The student's email address has been verified.
+- PRE-3. The application has no active session for this browser.
+
+**Postconditions:**
+
+- POST-1. The browser holds a valid session for the student, managed by the auth client.
+- POST-2. The application shows the student as signed in, with their email address in the account menu.
+- POST-3. Requests to saved-data endpoints carry the student's access token, and the server accepts them as that student.
+- POST-4. On failure, no session is stored and no private data is shown.
+
+**Main Success Scenario:**
+
+1. The student opens the application.
+2. The system finds no active session and shows the sign-in page.
+3. The student enters their email address and password.
+4. The student submits the form.
+5. The system checks that both fields are filled in and that the email is a `@tcu.edu` address.
+6. The system sends the credentials to the identity provider and shows that sign-in is in progress.
+7. The identity provider confirms the credentials and returns a session.
+8. The system stores the session, shows the student as signed in, and opens the page the student requested, or the dashboard.
+9. Use case ends.
+
+**Extensions:**
+
+- **1a. The browser already holds a valid session:**
+    - 1a1. The system restores the session without showing the sign-in page and continues at step 8.
+- **1b. The stored session has expired and cannot be refreshed:**
+    - 1b1. The system clears the stored session and continues at step 2, explaining that the student needs to sign in again.
+- **1c. The identity provider is unreachable while the system restores a stored session:**
+    - 1c1. The system explains that sign-in is unavailable right now and offers to try again. It keeps the stored session so that a retry can restore it, and shows no private data until it does.
+- **5a. A field is empty:**
+    - 5a1. The system marks the empty field, explains that it is required, and returns to step 3 without contacting the identity provider.
+- **5b. The email is not a `@tcu.edu` address:**
+    - 5b1. The system explains that only TCU email addresses can sign in and returns to step 3.
+- **7a. The email or password is wrong:**
+    - 7a1. The system shows one message for both cases ("Email or password is incorrect") so it does not reveal which accounts exist, keeps the email field filled in, clears the password, and returns to step 3.
+- **7b. The email address has not been verified:**
+    - 7b1. The system explains that the student must confirm their email address first, using the verification email sent when they signed up, and returns to step 3.
+- **7c. The identity provider is unreachable or paused:**
+    - 7c1. The system explains that sign-in is unavailable right now and offers to try again. Nothing is stored.
+- **7d. Too many failed attempts (the identity provider rate-limits the request):**
+    - 7d1. The system explains that there have been too many attempts and asks the student to wait before trying again.
+- **8a. The student did not request a specific page, or requested a page that does not exist:**
+    - 8a1. After sign-in, the system opens the dashboard.
+- **Any step after 8. The server rejects the student's access token (invalid, expired, or revoked):**
+    - The system treats the student as signed out, clears private content from the screen, and continues at step 2.
+    - A revoked session is rejected once its access token expires. Until then, for at most the identity provider's default access-token lifetime (one hour), the server may still accept it.
+
+**Priority:** High. Saved chats (`UC-CHAT-*` saved-history work) can't be released without it.
+
+**Frequency of Use:** Roughly once per student per study session on a new device or after expiry. Sessions are restored automatically otherwise. Expect up to one class section signing in around the same time before a deadline or exam.
+
+**Business Rules:** `BR-student-information-confidentiality`. Restricting sign-in to `@tcu.edu` addresses is a team design decision pending client confirmation.
+
+**Associated Information:**
+
+| Property name | Data type | Validation rule | Security or access concerns | Glossary reference |
+|---|---|---|---|---|
+| Email address | string | Required; valid email format; ends in `@tcu.edu` | Shown only to the student it belongs to. Display data, not the identity key. | — |
+| Password | string | Required; length and strength rules are set by the identity provider | Never stored or logged by the application; sent only to the identity provider | — |
+| Student ID (`AuthUser.id`) | string (UUID) | Issued by the identity provider | Stable identity used to own records; never accepted from the client | — |
+
+- **Systemic failure:** Sign-in makes no durable change in the application. A failure at any step leaves the student signed out with nothing stored (POST-4).
+- **Security:** Satisfies `SEC-authentication`.
+- **Token verification:** The server verifies the access token's signature, issuer, expiry, and audience on every saved-data request, and requires a verified email. A user ID supplied by the client never establishes ownership. Revocation takes effect when the access token expires, within the identity provider's default lifetime of one hour.
+- **Accessibility:** Labeled inputs, keyboard-only operation, and announced loading and error messages. The layout works at 320 px wide.
+- **Visual design:** Reuses the existing components, colors, fonts, and CSS conventions.
+
+**Related Use Cases:** `UC-ACCT-sign-out` (ends the session this use case starts); `UC-BNCH-complete-baseline-assessment` (will follow sign-in once built); `UC-CHAT-work-through-problem` and the saved-chat use cases (need a signed-in student); `UC-ACCT-use-anonymously` (alternative to signing in, not yet specified).
+
+**Assumptions:**
+
+- Accounts are created by a separate sign-up use case. Until it ships, test accounts are created in the identity provider's dashboard.
+- Students use one account each and don't share devices during a session.
+
+**Open Issues:**
+
+- Confirm with Heidi that sign-in is limited to `@tcu.edu` addresses (`OI-ACCT-TCU-ONLY`).
+- Skipping the baseline gate in this increment differs from the client's requirement that the baseline comes before general use. Record the impact and when the gate will be added (`OI-ACCT-BASELINE-GATE`).
+- How does `UC-ACCT-use-anonymously` (`OI-ANONYMITY`) relate to sign-in? Is anonymous use still in scope?
+- Instructor sign-in is not covered (`OI-INSTRUCTOR-SIGN-IN`).
+
+---
+
+### UC-ACCT-sign-out: The student signs out of the system
+
+**UC ID and Name:** `UC-ACCT-sign-out`: Sign out of the system
+**Created By:** Team 4 (Giang Tran, Aria)
+**Date Created:** 2026-11-29
+**Primary Actor:** student
+**Secondary Actors:** Supabase Auth (identity provider)
+**Trigger:** The student chooses Sign out from the account menu.
+**Description:** The student ends their session so the next person using the browser cannot see or change their data.
+
+**Preconditions:**
+
+- PRE-1. The student is signed in (`UC-ACCT-sign-in` succeeded).
+
+**Postconditions:**
+
+- POST-1. The browser holds no session for the student.
+- POST-2. No private content (saved chats, messages, images, drafts) remains on screen or in application memory.
+- POST-3. Browser requests in progress for the student are cancelled. Server-side work already started is left recoverable, as the chat design describes.
+- POST-4. The sign-in page is shown.
+
+**Main Success Scenario:**
+
+1. The student opens the account menu and chooses Sign out.
+2. The system cancels the student's in-progress browser requests.
+3. The system ends the session with the identity provider and removes it from the browser.
+4. The system clears private content from the screen and from application memory.
+5. The system shows the sign-in page with a short confirmation that the student has signed out.
+6. Use case ends.
+
+**Extensions:**
+
+- **2a. A coach response is still generating:**
+    - 2a1. The system stops waiting for it in the browser and continues at step 3. The saved chat records the turn as pending or failed so the student can recover it after signing in again.
+- **3a. The identity provider is unreachable:**
+    - 3a1. The system still removes the session from the browser and continues at step 4, so the student is signed out on this device. The server-side session expires on its own.
+- **Any step. The student is signed in in another tab:**
+    - The other tab detects the sign-out, clears its private content, and shows the sign-in page.
+
+**Priority:** High. Ships with `UC-ACCT-sign-in`.
+
+**Frequency of Use:** Occasional. Most students close the tab instead. More common on shared or lab computers.
+
+**Business Rules:** `BR-student-information-confidentiality`.
+
+**Associated Information:**
+
+- **Systemic failure:** Sign-out always completes locally (3a1). Losing the network never leaves a student's data visible.
+- **Account switch:** If a different student then signs in, none of the previous student's content appears at any point.
+
+**Related Use Cases:** `UC-ACCT-sign-in`; saved-chat use cases (their state is cleared here).
+
+**Assumptions:** Signing out on one device does not need to sign the student out on their other devices in this increment.
+
+**Open Issues:**
+
+- Should sign-out end sessions on all of the student's devices? Proposed: no, this device only.
+
+---
+
+### UC-ACCT-sign-up: The student creates an account
+
+**UC ID and Name:** `UC-ACCT-sign-up`: Create an account
+**Created By:** Team 4 (Giang Tran, Aria)
+**Date Created:** 2026-12-01
+**Primary Actor:** student
+**Secondary Actors:** Supabase Auth (identity provider)
+**Trigger:** A student without an account chooses Create an account on the sign-in page.
+**Description:** The student registers with their TCU email address and a password and is signed in immediately. In this increment the email address is not verified; verification by emailed code is required before the system is released to students (`OI-ACCT-EMAIL-VERIFICATION`).
+
+**Preconditions:**
+
+- PRE-1. The student is not signed in.
+
+**Postconditions:**
+
+- POST-1. An account exists for the student's email address.
+- POST-2. The student is signed in, as in `UC-ACCT-sign-in` POST-1 to POST-3.
+- POST-3. On failure, no account is created by this attempt and no session is stored.
+
+**Main Success Scenario:**
+
+1. The student chooses Create an account on the sign-in page.
+2. The system shows the create-account form, with the password rules visible.
+3. The student enters their email address, a password, and the password again to confirm it.
+4. The student submits the form.
+5. The system checks that every field is filled in, the email is a `@tcu.edu` address, the password meets the rules, and both passwords match.
+6. The system sends the registration to the identity provider and shows that it is in progress.
+7. The identity provider creates the account and returns a session.
+8. The system stores the session, shows the student as signed in, and opens the dashboard.
+9. Use case ends.
+
+**Extensions:**
+
+- **1a. The student already has an account:**
+    - 1a1. The student chooses Sign in instead, and `UC-ACCT-sign-in` begins.
+- **5a. A field is empty:**
+    - 5a1. The system marks the empty field as required and returns to step 3 without contacting the identity provider.
+- **5b. The email is not a `@tcu.edu` address:**
+    - 5b1. The system explains that only TCU email addresses can create an account and returns to step 3.
+- **5c. The password doesn't meet the rules:**
+    - 5c1. The system shows which rule is not met and returns to step 3.
+- **5d. The two passwords don't match:**
+    - 5d1. The system says the passwords don't match, clears both password fields, and returns to step 3.
+- **7a. The email address already has an account:**
+    - 7a1. The system says an account couldn't be created with this email address and offers Sign in. It keeps the email and clears both passwords.
+- **7b. The identity provider rejects the password as too weak:**
+    - 7b1. The system explains the password requirement, clears both passwords, and returns to step 3.
+- **7c. The identity provider is unreachable or paused:**
+    - 7c1. The system explains that account creation is unavailable right now and offers to try again. It keeps the email, clears both passwords, and stores nothing.
+- **7d. Too many requests (the identity provider rate-limits registration):**
+    - 7d1. The system explains that there have been too many attempts and asks the student to wait before trying again.
+- **7e. The identity provider creates the account but returns no session** (Confirm email has been turned back on without this use case being updated):
+    - 7e1. The system tells the student the account was created and asks them to sign in, and continues at `UC-ACCT-sign-in`. Nothing private is shown.
+
+**Priority:** High. Without it, nobody outside the team can get an account.
+
+**Frequency of Use:** About once per student per course, concentrated in the first week a class starts using the system. Expect a whole class section signing up within the same hour.
+
+**Business Rules:** `BR-student-information-confidentiality`. Restricting accounts to `@tcu.edu` addresses is a team design decision pending client confirmation (`OI-ACCT-TCU-ONLY`).
+
+**Associated Information:**
+
+| Property name | Data type | Validation rule | Security or access concerns | Glossary reference |
+|---|---|---|---|---|
+| Email address | string | Required; valid email format; ends in `@tcu.edu` | Shown only to its owner. Not verified in this increment, so it does not prove the student owns the address. | — |
+| Password | string | Required; at least 8 characters; the identity provider may add strength rules | Never stored or logged by the application; sent only to the identity provider (`SEC-passwords`) | — |
+| Password confirmation | string | Must equal Password | Never sent anywhere | — |
+
+- **Systemic failure:** Until step 7 succeeds, nothing is stored and the student is not signed in. If the identity provider creates the account but the session can't be stored, the student can sign in with the same email and password.
+- **Security:** Satisfies `SEC-passwords`. `SEC-authentication` is met for sessions, but in this increment an account does not prove ownership of its email address, so someone could register a TCU address that isn't theirs. Acceptable only while the system holds team test data (`OI-ACCT-EMAIL-VERIFICATION`).
+- **Accessibility:** Labeled inputs, keyboard-only operation, announced loading and error messages, and a layout that works at 320 px wide.
+- **Visual design:** Reuses the sign-in page's layout and the existing components, colors, fonts, and CSS conventions.
+
+**Related Use Cases:** `UC-ACCT-sign-in` (1a; 7a; 7e); `UC-ACCT-reset-password` (after an email provider exists); `UC-ACCT-give-research-consent` (not part of sign-up in this increment).
+
+**Assumptions:**
+
+- The Supabase project has Confirm email off for this increment.
+- Only the team and test users create accounts until `OI-ACCT-EMAIL-VERIFICATION` is resolved.
+
+**Open Issues:**
+
+- `OI-ACCT-EMAIL-VERIFICATION`: choose an email provider and restore verification by emailed code before release to students.
+- `OI-ACCT-TCU-ONLY`: confirm with Heidi that only `@tcu.edu` addresses can register.
+- Should research consent be collected at sign-up once `OI-IRB` is resolved?
