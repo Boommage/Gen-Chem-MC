@@ -37,6 +37,7 @@ _Within one use case, `PRE-1`, `POST-1`, and the step numbers are local and may 
 | 2026-11-29 | 0.6 | Design review of `UC-ACCT-sign-in` and `UC-ACCT-sign-out`: sign-in opens the requested page or the dashboard (step 8, 8a); added extension 1c (provider unreachable during restore); method-neutral email verification (7b1); stated the revocation window; cited `BR-student-information-confidentiality` as confirmed; filed `OI-ACCT-TCU-ONLY` and `OI-ACCT-BASELINE-GATE`. | Giang Tran, Aria |
 | 2026-12-01 | 0.7 | Specified `UC-ACCT-sign-up`: `@tcu.edu` email and password with an 8-character minimum, signed in immediately. Email verification is off for this increment until an email provider is chosen (`OI-ACCT-EMAIL-VERIFICATION`); an already-registered address is reported (`OI-ACCT-SIGNUP-ENUMERATION`). Password reset and research consent deferred. | Giang Tran, Aria |
 | 2026-12-01 | 0.8 | Design review of `UC-ACCT-sign-up`: step 8 opens Dashboard after successful sign-up; 5c1 keeps the passwords; replaced the reference to an unlisted password-reset use case with `OI-ACCT-EMAIL-VERIFICATION`. `UC-ACCT-sign-in` PRE-2, 7b, and the token-verification note apply only while Confirm email is on; the dashboard-accounts assumption is superseded. | Giang Tran, Aria |
+| 2026-12-01 | 0.9 | Victor requires first/last names at sign-up and completion of missing names on the next sign-in/session restore; Dashboard uses the signed-in student's first name. Navigation, image input and password visibility behavior clarified below. | Victor |
 
 ---
 
@@ -1032,7 +1033,7 @@ No verified rule identifier specifically governs starting a new conversation.
 5. The system checks that both fields are filled in and that the email is a `@tcu.edu` address.
 6. The system sends the credentials to the identity provider and shows that sign-in is in progress.
 7. The identity provider confirms the credentials and returns a session.
-8. The system stores the session, shows the student as signed in, and opens the dashboard.
+8. The system stores the session, shows the student as signed in, and opens the requested page (Dashboard when no valid page was requested), after collecting missing profile names as described in 8b.
 9. Use case ends.
 
 **Extensions:**
@@ -1057,6 +1058,10 @@ No verified rule identifier specifically governs starting a new conversation.
     - 7d1. The system explains that there have been too many attempts and asks the student to wait before trying again.
 - **8a. The student did not request a specific page, or requested a page that does not exist:**
     - 8a1. After sign-in, the system opens the dashboard.
+- **8b. The existing account has no complete first/last name profile (including session restore):**
+    - 8b1. Before showing the app, the system asks for both names. Each is required, trimmed, and at most 100 characters.
+    - 8b2. The student saves the names to their own identity-provider profile and continues to the requested page; Dashboard greets them by first name.
+    - 8b3. A save failure keeps the entered names and offers retry. An expired session returns to sign-in. Sign out remains available; a late save cannot restore a signed-out or different account.
 - **Any step after 8. The server rejects the student's access token (invalid, expired, or revoked):**
     - The system treats the student as signed out, clears private content from the screen, and continues at step 2.
     - A revoked session is rejected once its access token expires. Until then, for at most the identity provider's default access-token lifetime (one hour), the server may still accept it.
@@ -1279,7 +1284,7 @@ The student may end during focus or break. The save uses the same timed-session 
 **Primary Actor:** student
 **Secondary Actors:** Supabase Auth (identity provider)
 **Trigger:** A student without an account chooses Create an account on the sign-in page.
-**Description:** The student registers with their TCU email address and a password and is signed in immediately. In this increment the email address is not verified; verification by emailed code is required before the system is released to students (`OI-ACCT-EMAIL-VERIFICATION`).
+**Description:** The student registers with their first and last names, TCU email address and a password and is signed in immediately. In this increment the email address is not verified; verification by emailed code is required before the system is released to students (`OI-ACCT-EMAIL-VERIFICATION`).
 
 **Preconditions:**
 
@@ -1295,12 +1300,12 @@ The student may end during focus or break. The save uses the same timed-session 
 
 1. The student chooses Create an account on the sign-in page.
 2. The system shows the create-account form, with the password rules visible.
-3. The student enters their email address, a password, and the password again to confirm it.
+3. The student enters their first name, last name, email address, a password, and the password again to confirm it.
 4. The student submits the form.
-5. The system checks that every field is filled in, the email is a `@tcu.edu` address, the password meets the rules, and both passwords match.
-6. The system sends the registration to the identity provider and shows that it is in progress.
+5. The system checks that every field is filled in, both trimmed names are at most 100 characters, the email is a `@tcu.edu` address, the password meets the rules, and both passwords match.
+6. The system sends the registration with names as profile metadata to the identity provider and shows that it is in progress.
 7. The identity provider creates the account and returns a session.
-8. The system stores the session, shows the student as signed in, and opens the dashboard.
+8. The system stores the session, shows the student as signed in, and opens Dashboard with a greeting using their first name.
 9. Use case ends.
 
 **Extensions:**
@@ -1336,6 +1341,7 @@ The student may end during focus or break. The save uses the same timed-session 
 
 | Property name | Data type | Validation rule | Security or access concerns | Glossary reference |
 |---|---|---|---|---|
+| First and last names | string | Both required; trimmed; at most 100 characters each | Private profile/display metadata, never an authorization or ownership identifier | — |
 | Email address | string | Required; valid email format; ends in `@tcu.edu` | Shown only to its owner. Not verified in this increment, so it does not prove the student owns the address. | — |
 | Password | string | Required; at least 8 characters; the identity provider may add strength rules | Never stored or logged by the application; sent only to the identity provider (`SEC-passwords`) | — |
 | Password confirmation | string | Must equal Password | Never sent anywhere | — |

@@ -1,4 +1,4 @@
-import { createClient, isAuthError, isAuthRetryableFetchError, isAuthWeakPasswordError, type Session } from '@supabase/supabase-js'
+import { createClient, isAuthError, isAuthRetryableFetchError, isAuthWeakPasswordError, type Session, type User } from '@supabase/supabase-js'
 import type { AuthUser } from '../../../shared/auth'
 
 // The only browser module that imports the Supabase SDK (docs/design/acct.md).
@@ -10,6 +10,9 @@ export const AUTH_STORAGE_KEY = 'neocortex-auth'
 // Must match the Supabase project's minimum password length (acct.md setup
 // checklist). Code cannot keep the two in sync.
 export const MIN_PASSWORD_LENGTH = 8
+
+export interface ProfileNames { firstName: string; lastName: string }
+export type ProfileResult = { ok: true; user: AuthUser } | { ok: false; reason: 'unavailable' | 'session-ended' }
 
 export type SignInResult =
   | { ok: true; user: AuthUser }
@@ -38,7 +41,8 @@ export type AuthChange =
 
 export interface AuthClient {
   signInWithPassword(email: string, password: string): Promise<SignInResult>
-  signUp(email: string, password: string): Promise<SignUpResult>
+  signUp(email: string, password: string, names?: ProfileNames): Promise<SignUpResult>
+  completeProfile(firstName: string, lastName: string): Promise<ProfileResult>
   restoreSession(): Promise<SessionResult>
   getAccessToken(): Promise<SessionResult>
   signOutLocal(): Promise<void>
@@ -64,9 +68,13 @@ function withDeadline<T>(work: Promise<T>, ms: number): Promise<T | typeof TIMED
   return Promise.race([work, deadline]).finally(() => clearTimeout(timer))
 }
 
-function toUser(session: Session): AuthUser {
-  return { id: session.user.id, email: session.user.email ?? null }
+function profileUser(user: User): AuthUser {
+  const name = (value: unknown) => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 100 ? value.trim() : undefined
+  const firstName = name(user.user_metadata?.first_name)
+  const lastName = name(user.user_metadata?.last_name)
+  return { id: user.id, email: user.email ?? null, ...(firstName ? { firstName } : {}), ...(lastName ? { lastName } : {}) }
 }
+function toUser(session: Session): AuthUser { return profileUser(session.user) }
 
 function sessionFailure(error: unknown): SessionResult {
   return isAuthError(error) && !isAuthRetryableFetchError(error) ? { kind: 'ended' } : { kind: 'unavailable' }
@@ -148,10 +156,10 @@ export function createAuthClient(options: AuthClientOptions): AuthClient & { dis
     },
 
     // UC-ACCT-sign-up steps 6-7. The SDK stores a returned session and emits
-    // SIGNED_IN before this resolves. No metadata and no redirect URL are sent.
-    async signUp(email, password) {
+    // SIGNED_IN before this resolves. Names are display metadata, never authorization.
+    async signUp(email, password, names) {
       try {
-        const { data, error } = await supabase.auth.signUp({ email, password })
+        const { data, error } = await supabase.auth.signUp({ email, password, ...(names ? { options: { data: { first_name: names.firstName.trim(), last_name: names.lastName.trim() } } } : {}) })
         if (error) return signUpFailure(error)
         if (!data.session) return { ok: false, reason: 'no-session' }
         storedAtStartup = false
@@ -159,6 +167,18 @@ export function createAuthClient(options: AuthClientOptions): AuthClient & { dis
       } catch (error) {
         return signUpFailure(error)
       }
+    },
+
+    async completeProfile(firstName, lastName) {
+      const first = firstName.trim()
+      const last = lastName.trim()
+      if (!first || !last || first.length > 100 || last.length > 100) return { ok: false, reason: 'unavailable' }
+      try {
+        const { data, error } = await supabase.auth.updateUser({ data: { first_name: first, last_name: last } })
+        if (error || !data.user) return { ok: false, reason: isAuthError(error) && (error.status === 401 || error.status === 403) ? 'session-ended' : 'unavailable' }
+        const user = profileUser(data.user)
+        return user.firstName && user.lastName ? { ok: true, user } : { ok: false, reason: 'unavailable' }
+      } catch { return { ok: false, reason: 'unavailable' } }
     },
 
     // Repeatable: React may restore twice on mount, and both must report 1b.

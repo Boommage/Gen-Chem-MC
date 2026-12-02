@@ -67,7 +67,11 @@ export default function AuthProvider({ children, client: suppliedClient }: AuthP
         return
       }
       if (current.status === 'loading') return
-      if (current.status === 'authenticated' && current.user.id === change.user.id && current.user.email === change.user.email) return
+      // A late metadata update or refresh cannot restore a signed-out account
+      // or replace a different student. Only SIGNED_IN changes identity.
+      if (change.event !== 'SIGNED_IN' && (current.status !== 'authenticated' || current.user.id !== change.user.id)) return
+      if (current.status === 'authenticated' && current.user.id === change.user.id && current.user.email === change.user.email
+        && current.user.firstName === change.user.firstName && current.user.lastName === change.user.lastName) return
       restoreRun.current += 1
       setNotice(null)
       update({ status: 'authenticated', user: change.user })
@@ -137,9 +141,9 @@ export default function AuthProvider({ children, client: suppliedClient }: AuthP
 
   // UC-ACCT-sign-up steps 6-8, mirroring signIn(). The SDK's SIGNED_IN for the
   // same session may arrive first; whichever comes second changes nothing.
-  const signUp = useCallback<AuthInternalValue['signUp']>(async (email, password) => {
+  const signUp = useCallback<AuthInternalValue['signUp']>(async (email, password, names) => {
     if (!client || signingOutRef.current) return { ok: false, reason: 'unavailable' }
-    const result = await client.signUp(email, password)
+    const result = await client.signUp(email, password, names)
     if (result.ok && !signingOutRef.current) {
       window.history.replaceState({}, '', '/dashboard')
       window.dispatchEvent(new PopStateEvent('popstate'))
@@ -153,6 +157,19 @@ export default function AuthProvider({ children, client: suppliedClient }: AuthP
     return result
   }, [client, update])
 
+  const completeProfile = useCallback<AuthInternalValue['completeProfile']>(async (firstName, lastName) => {
+    const current = stateRef.current
+    if (!client || signingOutRef.current || current.status !== 'authenticated') return { ok: false, reason: 'session-ended' }
+    const result = await client.completeProfile(firstName, lastName)
+    const now = stateRef.current
+    if (signingOutRef.current || now.status !== 'authenticated' || now.user.id !== current.user.id) return { ok: false, reason: 'session-ended' }
+    if (result.ok) {
+      if (result.user.id !== current.user.id) return { ok: false, reason: 'session-ended' }
+      update({ status: 'authenticated', user: result.user })
+    } else if (result.reason === 'session-ended') endSession('session-ended')
+    return result
+  }, [client, endSession, update])
+
   // Try again after sign-in 1c (1c1).
   const retry = useCallback(() => {
     if (!client || stateRef.current.status !== 'error') return
@@ -161,7 +178,7 @@ export default function AuthProvider({ children, client: suppliedClient }: AuthP
   }, [client, restore, update])
 
   const value = useMemo<AuthContextValue>(() => ({ state, getAccessToken, signOut }), [getAccessToken, signOut, state])
-  const internal = useMemo<AuthInternalValue>(() => ({ notice, signingOut, signIn, signUp, retry }), [notice, retry, signIn, signUp, signingOut])
+  const internal = useMemo<AuthInternalValue>(() => ({ notice, signingOut, signIn, signUp, completeProfile, retry }), [notice, retry, signIn, signUp, completeProfile, signingOut])
 
   return (
     <AuthContext.Provider value={value}>

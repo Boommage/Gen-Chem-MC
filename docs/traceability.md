@@ -269,3 +269,8 @@ _Keep human: whether an area with no feature is a missing feature or a use case 
 ### December 1 usability regression coverage
 
 App.studyTimer.test.tsx covers continuous timing and saving across in-app navigation, paused full-reload recovery and sign-out. App.coachNavigation.test.tsx covers returning both before and after a delayed Coach reply without request cancellation or duplicate submission. SavedCoach.test.tsx adds image paste, chooser browse/drop, validation, Remove/New chat, draft preservation and chooser keyboard/focus checks. SignIn.test.tsx and SignUp.test.tsx add password eye controls without changing credential handling. Relevant UC-TIME/UC-CHAT/UC-ACCT verification remains Partial for the outstanding hosted, reliability and provider acceptance paths already listed above.
+
+
+### December 1 profile-name regression coverage
+
+UC-ACCT-sign-up now collects required first/last names; UC-ACCT-sign-in extension 8b gates incomplete existing profiles on sign-in/restore. CompleteProfile.test.tsx verifies the profile gate, first-name Dashboard greeting, failed-save retry, restoration, session expiry and late-save account isolation. authClient.test.ts verifies Supabase metadata transport/persistence and validation; SignUp.test.tsx verifies required names and trimmed registration. All 470 tests, lint, backend types and the production build pass locally. Account rows remain Partial pending the outstanding hosted/provider acceptance paths. This does not complete email verification or baseline admission.
