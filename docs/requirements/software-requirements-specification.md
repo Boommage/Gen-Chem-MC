@@ -270,7 +270,7 @@ _Write one subsection per attribute your project actually has, and say "not appl
 
 **ROB-study-session**: If a student refreshes the page or temporarily loses connection during an active Pomodoro session, the system shall restore the session with no more than 10 seconds of timer difference.
 
-The recovered session is paused. Temporary connection loss also pauses the timer. The timer offers Continue session or End session on recovery after refresh, reconnection, or reopening a closed tab or browser. See `UC-TIME-run-study-session` extensions 1a and 3c.
+The system restores a running countdown at its current position after refresh, reconnection, or reopening a closed tab or browser. A session that was paused stays paused and a session that expired completes. See `UC-TIME-run-study-session` extensions 1a and 3c.
 
 **ROB-external-service**: If D2L, the AI service, or another external integration is unavailable, the platform shall display an understandable error message and keep unrelated platform features usable.
 

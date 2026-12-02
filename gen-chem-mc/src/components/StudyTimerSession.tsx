@@ -62,7 +62,20 @@ export function StudyTimerSession({ timer }: { timer: ReturnType<typeof useStudy
           <button className="study-timer-primary" type="button" onClick={pause}>Pause</button>
         ) : (
           <>
-            <button className="study-timer-primary" type="button" onClick={resume}>Resume</button>
+            <button classN
+
+
+
+
+
+
+
+
+
+
+
+
+            ame="study-timer-primary" type="button" onClick={resume}>Resume</button>
             <button type="button" onClick={restart}>Restart</button>
             <button type="button" onClick={endSession}>End session</button>
           </>
