@@ -28,7 +28,7 @@ function makeStorage() {
 describe('finalized study timer storage', () => {
   it('discards ownerless legacy checkpoints and pending results without touching owned data', () => {
     localStorage.clear()
-    localStorage.setItem('gen-chem:study-timer:v1', JSON.stringify(active))
+    localStorage.setItem('gen-chem:study-timer:v1', JSON.stringify({ ...active, ownerId: undefined }))
     localStorage.setItem('gen-chem:study-timer:v1:pending:legacy', '{}')
     localStorage.setItem(STUDY_TIMER_STORAGE_KEY, JSON.stringify(active))
     discardLegacyTimers(localStorage)

@@ -9,7 +9,13 @@ type TimerStorage = Pick<Storage, 'getItem' | 'setItem'>
 export function discardLegacyTimers(storage: Storage) {
   const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i))
   for (const key of keys) {
-    if (key === STUDY_TIMER_STORAGE_KEY || key?.startsWith(`${STUDY_TIMER_STORAGE_KEY}:pending:`)) storage.removeItem(key)
+    if (key !== STUDY_TIMER_STORAGE_KEY && !key?.startsWith(`${STUDY_TIMER_STORAGE_KEY}:pending:`)) continue
+    let owned = false
+    try {
+      const value = JSON.parse(storage.getItem(key!) ?? 'null') as { ownerId?: unknown } | null
+      owned = typeof value?.ownerId === 'string' && value.ownerId.length > 0
+    } catch { /* Corrupt legacy data is also unusable. */ }
+    if (!owned) storage.removeItem(key!)
   }
 }
 

@@ -6,12 +6,13 @@ import { startChatRuntime } from './runtime.ts'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const runtime = await startChatRuntime(resolve(root, '.wrangler/chat-local-test'))
+const port = Number(process.env.NEO_TEST_PORT ?? 5176)
 let frontend
 try {
   frontend = await createServer({ root, configFile: false, envDir: false, plugins: [react()],
-    server: { host: '127.0.0.1', port: 5176, strictPort: true, proxy: { '/api': { target: runtime.origin.origin, changeOrigin: true } } } })
+    server: { host: '127.0.0.1', port, strictPort: true, proxy: { '/api': { target: runtime.origin.origin, changeOrigin: true } } } })
   await frontend.listen()
-  console.info('Local integration test: http://127.0.0.1:5176/tests/chat/index.html')
+  console.info(`Local integration test: http://127.0.0.1:${port}/tests/chat/index.html`)
   console.info('Local D1/R2 only; canned model; fabricated test accounts. No Cloudflare login or live inference.')
   console.info('Local test data persists in .wrangler/chat-local-test. Production configuration is not loaded.')
 } catch {
