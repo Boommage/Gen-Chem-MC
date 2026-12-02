@@ -3,7 +3,7 @@
 **Project:** Gen Chem Metacognition
 **Team:** Team #4
 **Client:** Heidi Conrad - TCU Chemistry
-**Version:** 0.7
+**Version:** 0.5
 
 ---
 
@@ -126,7 +126,7 @@ _[Your area codes, then a table of every use case by area. Write this list first
 | `REFL` | `FEAT-reflection`: Reflection (MVP) | `UC-REFL-reflect-after-session`: Reflect after completing a study session; `UC-REFL-reflect-after-assessment`: Reflect after a quiz or exam; `UC-REFL-view-past-reflections`: Review past reflection entries |
 | `MODE` | `FEAT-chat-modes`: Chat Modes (Candidate; `OI-MODES`) | `UC-MODE-choose-coaching-style`: Choose supportive or concise coaching style |
 | `PLAN` | `FEAT-study-planning`: Study Planning (Candidate; confirm compliance with `BR-no-content-teaching`) | `UC-PLAN-create-study-plan`: Plan study-session timing and duration; `UC-PLAN-adjust-study-plan`: Modify an existing study plan |
-| `ACCT` | `FEAT-account-consent`: Account & Consent (Candidate; `OI-ANONYMITY`, `OI-IRB`, `OI-PRIVACY`) | `UC-ACCT-sign-in`: Sign in to the system; `UC-ACCT-sign-out`: Sign out of the system; `UC-ACCT-sign-up`: Create an account; `UC-ACCT-use-anonymously`: Use the system without identification; `UC-ACCT-give-research-consent`: Consent to data linking for research; `UC-ACCT-withdraw-research-consent`: Withdraw prior research consent; `UC-ACCT-delete-my-data`: Delete my account data |
+| `ACCT` | `FEAT-account-consent`: Account & Consent (Candidate; `OI-ANONYMITY`, `OI-IRB`, `OI-PRIVACY`) | `UC-ACCT-sign-in`: Sign in to the system; `UC-ACCT-sign-out`: Sign out of the system; `UC-ACCT-use-anonymously`: Use the system without identification; `UC-ACCT-give-research-consent`: Consent to data linking for research; `UC-ACCT-withdraw-research-consent`: Withdraw prior research consent; `UC-ACCT-delete-my-data`: Delete my account data |
 | `SAFE` | `FEAT-safety-escalation`: Safety Escalation (Candidate; `OI-SAFETY-ESCALATION`) | `UC-SAFE-respond-to-distress`: Get support resources when expressing distress |
 | `GRAD` | `FEAT-d2l-grades-read`: D2L Grades (Postponed) | `UC-GRAD-import-grades`: Import grades from D2L |
 | `TRAK` | `FEAT-assignment-tracker`: Assignment Tracker (Postponed) | `UC-TRAK-sync-assignment-deadlines`: Sync assignment deadlines |
@@ -135,7 +135,7 @@ _[Your area codes, then a table of every use case by area. Write this list first
 
 ### 3.1 Specification Status and Dependencies
 
-The four active `BNCH` use cases, the `CHAT` use cases with a heading in Section 4, and `UC-ACCT-sign-in`, `UC-ACCT-sign-out`, and `UC-ACCT-sign-up` are specified there. All other entries above are inventory records awaiting their own full Section 4 specifications; their identifiers and scope classifications are retained here so they can be reviewed and traced without inventing unapproved behavior.
+The four active `BNCH` use cases, the `CHAT` use cases with a heading in Section 4, and `UC-ACCT-sign-in` and `UC-ACCT-sign-out` are specified there. All other entries above are inventory records awaiting their own full Section 4 specifications; their identifiers and scope classifications are retained here so they can be reviewed and traced without inventing unapproved behavior.
 
 - `UC-BNCH-retake-baseline-assessment` is withdrawn: the client confirmed the assessment is one-time. Its identifier is kept so it is never reused.
 - The instructor use cases `UC-BNCH-view-class-baseline-results` and `UC-BNCH-view-common-terms` need instructor sign-in, which no account use case covers yet (`OI-INSTRUCTOR-SIGN-IN`).
