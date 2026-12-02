@@ -13,6 +13,7 @@ const savedMessage = {
   content: 'Private saved question', createdAt: time, turnStatus: 'completed',
 }
 const unavailable = (status: number) => Response.json({ error: { code: status === 401 ? 'UNAUTHORIZED' : 'AUTH_UNAVAILABLE', message: 'Please retry.' } }, { status })
+const expandSidebar = async () => fireEvent.click(await screen.findByRole('button', { name: 'Expand sidebar' }))
 let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
   window.history.replaceState({}, '', '/coach')
@@ -33,6 +34,7 @@ it('keeps the requested route through sign-in and loads saved chats using the st
   // Fabricated input, used only by the fake client; no live Auth request.
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-' + crypto.randomUUID() } })
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  await expandSidebar()
   await screen.findByRole('button', { name: /Private study chat/ })
   expect(window.location.pathname).toBe('/coach')
   expect(new Headers(fetchMock.mock.calls[0][1].headers).get('Authorization')).toBe('Bearer test-only-token-' + STUDENT_A.id)
@@ -42,6 +44,7 @@ it('keeps the requested route through sign-in and loads saved chats using the st
 it('a saved-data 401 ends the real provider session and removes private content', async () => {
   const client = createTestAuthClient(session(STUDENT_A))
   render(<AuthProvider client={client}><App /></AuthProvider>)
+  await expandSidebar()
   fireEvent.click(await screen.findByRole('button', { name: /Private study chat/ }))
   await screen.findByText('Private saved question')
   fetchMock.mockResolvedValue(unavailable(401))
@@ -57,6 +60,7 @@ it('a signing-service 503 preserves the session and offers a history retry', asy
   const client = createTestAuthClient(session(STUDENT_A))
   fetchMock.mockResolvedValue(unavailable(503))
   render(<AuthProvider client={client}><App /></AuthProvider>)
+  await expandSidebar()
   await screen.findByText('Please retry.')
   expect(screen.getByRole('button', { name: /Account menu for/ })).toBeTruthy()
   expect(client.signOutLocal).not.toHaveBeenCalled()
@@ -75,7 +79,7 @@ it('sign-out aborts a pending response and prevents its late result entering ano
     return normal(path, init)
   })
   render(<AuthProvider client={client}><App /></AuthProvider>)
-  await screen.findByRole('button', { name: /Private study chat/ })
+  await screen.findByRole('textbox', { name: 'Message to coach' })
   fireEvent.change(screen.getByRole('textbox', { name: 'Message to coach' }), { target: { value: 'Private pending question' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send' }))
   await screen.findByRole('status', { name: 'Coach is thinking' })
@@ -103,6 +107,7 @@ it('a private-image 401 signs out instead of merely showing an image error', asy
     return Response.json({ conversations: [summary], nextCursor: null })
   })
   render(<AuthProvider client={client}><App /></AuthProvider>)
+  await expandSidebar()
   fireEvent.click(await screen.findByRole('button', { name: /Private study chat/ }))
   await screen.findByLabelText('Email')
   expect(client.signOutLocal).toHaveBeenCalledTimes(1)
@@ -112,7 +117,16 @@ it('a private-image 401 signs out instead of merely showing an image error', asy
 it('shows history in the shared sidebar and preserves a draft when the sidebar is collapsed', async () => {
   render(<AuthProvider client={createTestAuthClient(session(STUDENT_A))}><App /></AuthProvider>)
   const sidebar = await screen.findByRole('complementary', { name: 'App sidebar' })
-  await within(sidebar).findByRole('button', { name: /Private study chat/ })
+  const toggle = within(sidebar).getByRole('button', { name: 'Expand sidebar' })
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  expect(within(sidebar).queryByRole('complementary', { name: 'Chat history' })).toBeNull()
+  fireEvent.click(within(sidebar).getByRole('button', { name: 'Coach' }))
+  const panel = within(sidebar).getByRole('region', { name: 'Coach' })
+  expect(toggle.getAttribute('aria-controls')).toBe(panel.id)
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  expect(within(panel).getByRole('heading', { name: 'Coach' })).toBeTruthy()
+  const savedChat = await within(panel).findByRole('button', { name: /Private study chat/ })
+  expect(within(panel).getByRole('button', { name: 'New chat' })).toBeTruthy()
   expect(within(screen.getByRole('main')).queryByRole('complementary', { name: 'Chat history' })).toBeNull()
   await screen.findByRole('heading', { name: 'What would you like to work on?' })
   const input = screen.getByRole('textbox', { name: 'Message to coach' })
@@ -122,9 +136,19 @@ it('shows history in the shared sidebar and preserves a draft when the sidebar i
   expect(screen.queryByRole('button', { name: /Private study chat/ })).toBeNull()
   expect((input as HTMLTextAreaElement).value).toBe('Keep this unsent draft')
   expect(screen.getByRole('button', { name: /Account menu for/ })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }))
-  fireEvent.click(screen.getByRole('button', { name: /Private study chat/ }))
+  fireEvent.click(toggle)
+  savedChat.focus()
+  fireEvent.keyDown(savedChat, { key: 'Escape' })
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  expect(document.activeElement).toBe(toggle)
+  fireEvent.click(toggle)
+  fireEvent.click(savedChat)
   await screen.findByText('Private saved question')
+
+  fireEvent.click(within(sidebar).getByRole('button', { name: 'Study' }))
+  expect(window.location.pathname).toBe('/study')
+  expect(within(sidebar).getByRole('region', { name: 'Study' })).toBeTruthy()
+  expect(within(sidebar).queryByRole('complementary', { name: 'Chat history' })).toBeNull()
 })
 
 it('Enter submits the multiline composer while Shift+Enter does not submit', async () => {

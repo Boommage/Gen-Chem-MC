@@ -814,7 +814,7 @@ Estimated one to several times per study session for students using printed or h
 ### Main Success Scenario
 1. The student opens the chat interface.
 2. The system displays the active conversation or an empty chat.
-3. The student selects "New chat."
+3. The student opens the Coach sidebar panel if needed and selects "New chat."
 4. The system initializes a new conversation state separate from the previous one.
 5. The system clears previous messages from the active chat display.
 6. The system displays an empty conversation and message input.
@@ -928,7 +928,7 @@ No verified rule identifier specifically governs starting a new conversation.
 **Postconditions:** Saved messages are shown in chronological order, private images can be reopened, and follow-up coaching uses bounded server-loaded context from this conversation only. Chat content is not exposed to other students or the instructor.
 
 ### Main Success Scenario
-1. The student opens Coach. The system lists the student's latest saved chats, with titles and last-message dates.
+1. The student opens Coach and expands the sidebar if needed. The Coach panel lists the student's latest saved chats, with titles and last-message dates.
 2. The student selects a chat. Any unsent draft in the previous chat is discarded without confirmation.
 3. The system verifies ownership and expiration, then loads the latest message page in chronological order. Older pages remain available.
 4. The system retrieves private attachments through authenticated requests and displays them alongside the saved text. Assistant Markdown and math formatting are preserved.
