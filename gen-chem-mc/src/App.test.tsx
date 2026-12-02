@@ -18,7 +18,7 @@ let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
   window.history.replaceState({}, '', '/coach')
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
-  fetchMock = vi.fn(async (path: string) => path.endsWith('/messages')
+  fetchMock = vi.fn(async (path: string) => path === '/api/study-sessions' ? Response.json({ sessions: [] }) : path.endsWith('/messages')
     ? Response.json({ messages: [savedMessage], nextCursor: null })
     : Response.json({ conversations: [summary], nextCursor: null }))
   vi.stubGlobal('fetch', fetchMock)
@@ -58,7 +58,7 @@ it('a saved-data 401 ends the real provider session and removes private content'
 
 it('a signing-service 503 preserves the session and offers a history retry', async () => {
   const client = createTestAuthClient(session(STUDENT_A))
-  fetchMock.mockResolvedValue(unavailable(503))
+  fetchMock.mockImplementation(async (path: string) => path === '/api/study-sessions' ? Response.json({ sessions: [] }) : unavailable(503))
   render(<AuthProvider client={client}><App /></AuthProvider>)
   await expandSidebar()
   await screen.findByText('Please retry.')

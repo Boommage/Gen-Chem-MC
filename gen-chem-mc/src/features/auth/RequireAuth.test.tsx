@@ -94,6 +94,7 @@ describe('opening the requested page (sign-in step 8)', () => {
     window.history.replaceState({}, '', path)
     const client = createTestAuthClient({ kind: 'none' })
     client.signInResult = { ok: true, user: STUDENT_A }
+    client.tokenResult = session(STUDENT_A)
     render(<AuthProvider client={client}><RequireAuth><App /></RequireAuth></AuthProvider>)
     await screen.findByRole('heading', { name: 'Sign in' })
     // The sign-in page replaces the app in place and keeps the URL.
@@ -347,6 +348,8 @@ describe('opening Dashboard (sign-up step 8)', () => {
     window.history.replaceState({}, '', path)
     const client = createTestAuthClient({ kind: 'none' })
     client.signUpResult = { ok: true, user: STUDENT_A }
+    // Protected pages fetch data after registration; return the new user's session.
+    client.tokenResult = session(STUDENT_A)
     render(<AuthProvider client={client}><RequireAuth><App /></RequireAuth></AuthProvider>)
     await screen.findByRole('heading', { name: 'Sign in' })
     fireEvent.click(screen.getByRole('button', { name: 'Create an account' }))

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useContext, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { ImageAttachment } from '../../../shared/images'
 import type { SavedMessage } from '../../../shared/conversations'
@@ -43,6 +43,8 @@ function ChatPanel({ history }: { history: History }) {
   const [imageError, setImageError] = useState<string | null>(null)
   const [reading, setReading] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const imageButton = useRef<HTMLButtonElement | null>(null)
   const inputFile = useRef<HTMLInputElement | null>(null)
   const composer = useRef<HTMLTextAreaElement | null>(null)
   const imageJob = useRef(0)
@@ -69,21 +71,53 @@ function ChatPanel({ history }: { history: History }) {
     setImage(null)
     setEditing(false)
   }
-  const chooseImage = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file || blocked) return
+  const attachImage = async (file: File) => {
+    if (blocked) return
     const job = ++imageJob.current
     setReading(true)
     setImageError(null)
     try {
       const attachment = await readImageFile(file)
-      if (alive.current && imageJob.current === job) setImage(attachment)
+      if (alive.current && imageJob.current === job) {
+        setImage(attachment)
+        setPickerOpen(false)
+        composer.current?.focus()
+      }
     } catch (error) {
       if (alive.current && imageJob.current === job) setImageError(error instanceof Error ? error.message : 'The image could not be read.')
     } finally {
       if (alive.current && imageJob.current === job) setReading(false)
     }
+  }
+  const attachFiles = (files: readonly File[]) => {
+    if (blocked || !files.length) return
+    if (files.length !== 1) { setImageError('Choose one image at a time.'); return }
+    void attachImage(files[0])
+  }
+  const chooseImage = (event: ChangeEvent<HTMLInputElement>) => {
+    attachFiles(Array.from(event.target.files ?? []))
+    event.target.value = ''
+  }
+  const pasteImage = (event: ClipboardEvent<HTMLFormElement>) => {
+    const direct = Array.from(event.clipboardData.files)
+    const files = direct.length ? direct : Array.from(event.clipboardData.items)
+      .filter(item => item.kind === 'file').map(item => item.getAsFile()).filter((file): file is File => file !== null)
+    if (!files.length) return
+    event.preventDefault()
+    attachFiles(files)
+  }
+  const dropImage = (event: DragEvent<HTMLElement>) => {
+    const files = Array.from(event.dataTransfer.files)
+    if (!files.length) return
+    event.preventDefault()
+    event.stopPropagation()
+    attachFiles(files)
+  }
+  const closePicker = () => {
+    setPickerOpen(false)
+    imageJob.current++
+    setReading(false)
+    imageButton.current?.focus()
   }
   const edit = async () => {
     if (!failed) return
@@ -138,7 +172,10 @@ function ChatPanel({ history }: { history: History }) {
     <div className="chat-composer-area">
     {imageError && <p className="attachment-error" role="alert">{imageError}</p>}
     {reading && <p role="status">Preparing image…</p>}
-    <form className="message-form image-message-form chat-composer" onSubmit={send} aria-busy={chat.pending || reading}>
+    <form className="message-form image-message-form chat-composer" onSubmit={send} aria-busy={chat.pending || reading}
+      onPaste={pasteImage} onDragOver={event => {
+        if (Array.from(event.dataTransfer.types).includes('Files')) event.preventDefault()
+      }} onDrop={dropImage}>
       {image && <div className="attachment-preview"><img src={image.dataUrl} alt="Attachment preview" /><span>{image.name}</span>
         <button type="button" className="suggestion-chip" disabled={chat.pending} onClick={() => { imageJob.current++; setReading(false); setImage(null); setImageError(null) }}>Remove</button>
       </div>}
@@ -151,7 +188,7 @@ function ChatPanel({ history }: { history: History }) {
           }
         }} />
       <div className="composer-row">
-        <button type="button" className="attach-button" aria-label="Attach image" title="Attach a JPEG or PNG" disabled={blocked || reading} onClick={() => inputFile.current?.click()}>
+        <button ref={imageButton} type="button" className="attach-button" aria-label="Attach image" aria-expanded={pickerOpen} title="Attach a JPEG or PNG" disabled={blocked || reading} onClick={() => { if (pickerOpen) closePicker(); else setPickerOpen(true) }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m4 17 5-5 4 4 3-3 5 5" /></svg>
         </button>
         <span className="chat-composer-hint">Your study coach</span>
@@ -159,24 +196,35 @@ function ChatPanel({ history }: { history: History }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
         </button>
       </div>
+      {pickerOpen && <section className="image-picker" aria-label="Attach an image" onKeyDown={event => {
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closePicker() }
+      }}>
+        <div className="image-picker-heading"><strong>Add an image</strong><button type="button" className="suggestion-chip" onClick={closePicker}>Close image chooser</button></div>
+        <div className="image-dropzone" role="group" aria-label="Image drop zone"
+          onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' }} onDrop={dropImage}>
+          <p>Drag and drop an image here</p>
+          <button type="button" className="suggestion-chip" disabled={blocked || reading} onClick={() => inputFile.current?.click()}>Choose file</button>
+          <p>One JPEG or PNG, up to 2 MB. You can also paste an image into your message.</p>
+        </div>
+      </section>}
       <input type="file" ref={inputFile} accept="image/png,image/jpeg" aria-label="Choose a JPEG or PNG image" hidden disabled={blocked || reading} onChange={event => { void chooseImage(event) }} />
     </form>
     {empty && <div className="suggestions" aria-label="Suggested prompts">{suggestions.map(suggestion => <button type="button" className="suggestion-chip" key={suggestion} disabled={blocked}
       onClick={() => { setInput(suggestion); composer.current?.focus() }}>{suggestion}</button>)}</div>}
-    <p className="attachment-help">Attach one JPEG or PNG up to 2 MB. Saved images are private and expire with the chat.</p>
+    <p className="attachment-help">Paste, drop, or attach one JPEG or PNG up to 2 MB. Saved images are private and expire with the chat.</p>
     </div>
   </section>
 }
 
-export default function SavedCoach() {
+export default function SavedCoach({ active = true }: { active?: boolean }) {
   const history = useConversations()
   const sidebar = useContext(SidebarContext)
   const conversationList = <ConversationList conversations={history.conversations} selectedId={history.selectedId} loading={history.listLoading} error={history.listError}
     hasMore={!!history.listCursor} onSelect={history.select} onNew={history.newChat} onMore={history.moreConversations} onRetry={history.refreshList} />
   return <>
-    {sidebar && createPortal(conversationList, sidebar)}
+    {active && sidebar && createPortal(conversationList, sidebar)}
     <div className="chat-workspace">
-      {!sidebar && conversationList}
+      {active && !sidebar && conversationList}
       <ChatPanel key={history.selectedId ?? 'new-' + history.draftVersion} history={history} />
     </div>
   </>

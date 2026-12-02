@@ -206,10 +206,10 @@ function LegacyCoach() {
   )
 }
 
-export default function Coach() {
+export default function Coach({ active = true }: { active?: boolean }) {
   const auth = useContext(AuthContext)
   if (!auth) return <LegacyCoach />
-  if (auth.state.status === 'authenticated') return <SavedCoach key={auth.state.user.id} />
+  if (auth.state.status === 'authenticated') return <SavedCoach key={auth.state.user.id} active={active} />
   return <><PageHeader title="Coach" subtitle="A space to plan, reflect, and think through your approach." />
     <p role={auth.state.status === 'error' ? 'alert' : 'status'}>{auth.state.status === 'loading' ? 'Checking your session…'
       : auth.state.status === 'error' ? auth.state.message : 'Sign in to use your saved chats.'}</p></>

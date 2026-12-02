@@ -45,7 +45,13 @@ function App() {
   return (
     <RequireAuth>
       <AppLayout activeRoute={route} onNavigate={navigate} accountMenu={<AccountMenu />}>
-        <Page />
+        <div hidden={route !== '/study'}>
+          <Study active={route === '/study'} />
+        </div>
+        <div hidden={route !== '/coach'}>
+          <Coach active={route === '/coach'} />
+        </div>
+        {route !== '/study' && route !== '/coach' && <Page />}
       </AppLayout>
     </RequireAuth>
   )

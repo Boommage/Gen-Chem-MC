@@ -1,3 +1,4 @@
+import PasswordInput from '../features/auth/PasswordInput'
 import { useRef, useState, type FormEvent } from 'react'
 import { isTcuEmail, normalizeEmail } from '../../shared/tcuEmail'
 import type { SignInResult } from '../features/auth/authClient'
@@ -107,11 +108,10 @@ export default function SignIn({ handoff, onCreateAccount }: SignInProps) {
 
           <div className="auth-field">
             <label className="auth-label" htmlFor="auth-password">Password</label>
-            <input
+            <PasswordInput label="Password"
               ref={passwordInput}
               id="auth-password"
               className="auth-input"
-              type="password"
               name="password"
               autoComplete="current-password"
               value={password}

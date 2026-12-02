@@ -42,3 +42,9 @@
   .auth-card { padding: 24px 18px; }
   .auth-title { font-size: 32px; }
 }
+
+.auth-password-input { position: relative; min-width: 0; }
+.auth-password-input .auth-input { padding-right: 56px; }
+.auth-password-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 40px; padding: 8px; border: 0; border-radius: 8px; color: var(--muted); background: transparent; cursor: pointer; }
+.auth-password-toggle:hover { color: var(--green); background: var(--pale-green); }
+.auth-password-toggle svg { width: 22px; height: 22px; }

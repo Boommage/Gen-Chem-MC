@@ -24,7 +24,7 @@ export default function LocalChatTest() {
       <span>Current test account: {student?.toUpperCase() ?? 'signed out'}</span>
       <p>Start a message with [test failure] to fail its first response, then use Retry.</p>
     </div>
-    {student ? <AppLayout key={student} activeRoute={route} onNavigate={setRoute} accountMenu={<AccountMenu />}>{route === '/study' ? <Study /> : route === '/progress' ? <Progress /> : <Coach />}</AppLayout>
+    {student ? <AppLayout key={student} activeRoute={route} onNavigate={setRoute} accountMenu={<AccountMenu />}><div hidden={route !== '/study'}><Study active={route === '/study'} /></div><div hidden={route !== '/coach'}><Coach active={route === '/coach'} /></div>{route !== '/study' && route !== '/coach' && <Progress />}</AppLayout>
       : <p role="status">Signed out of the local fixture. Choose a test student to continue.</p>}
   </AuthContext.Provider>
 }

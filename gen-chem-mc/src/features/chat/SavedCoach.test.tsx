@@ -1,3 +1,4 @@
+import { PNG_DATA_URL } from '../../../shared/imageFixtures'
 import { StrictMode } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -306,4 +307,92 @@ it('does not claim an uncommitted message was retained and retries with the orig
   const writes = fetchMock.mock.calls.filter(call => call[1]?.method === 'POST').map(call => JSON.parse(call[1].body))
   expect(writes).toHaveLength(2)
   expect(writes[1]).toEqual(writes[0])
+})
+
+function clipboardPng(name = 'pasted.png') {
+  const bytes = Uint8Array.from(atob(PNG_DATA_URL.split(',')[1]), char => char.charCodeAt(0))
+  return new File([bytes], name, { type: 'image/png' })
+}
+function decodeImages() {
+  // FileReader, MIME, size and header checks stay real; jsdom has no image decoder.
+  vi.stubGlobal('Image', class {
+    onload: (() => void) | null = null
+    set src(_value: string) { queueMicrotask(() => this.onload?.()) }
+  })
+}
+it('pastes an image without losing the text draft and sends both through saved chat', async () => {
+  decodeImages()
+  render(view())
+  const composer = await screen.findByRole('textbox', { name: 'Message to coach' })
+  fireEvent.change(composer, { target: { value: 'Help me read this diagram' } })
+  expect(fireEvent.paste(composer, { clipboardData: { files: [clipboardPng()], items: [] } })).toBe(false)
+  await screen.findByAltText('Attachment preview')
+  expect(composer).toHaveProperty('value', 'Help me read this diagram')
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  await screen.findByRole('button', { name: /Gemma study title/ })
+  const post = fetchMock.mock.calls.find(call => call[1]?.method === 'POST')!
+  expect(JSON.parse(String(post[1].body)).firstTurn).toMatchObject({
+    content: 'Help me read this diagram', image: { name: 'pasted.png', dataUrl: PNG_DATA_URL },
+  })
+})
+it('leaves plain text paste to the browser', async () => {
+  render(view())
+  const composer = await screen.findByRole('textbox', { name: 'Message to coach' })
+  expect(fireEvent.paste(composer, { clipboardData: { files: [], items: [] } })).toBe(true)
+  expect(screen.queryByAltText('Attachment preview')).toBeNull()
+})
+it('opens a chooser with file browsing, accepts a dropped image and supports Remove', async () => {
+  decodeImages()
+  render(view())
+  fireEvent.click(await screen.findByRole('button', { name: 'Attach image' }))
+  expect(screen.getByRole('button', { name: 'Choose file' })).toBeTruthy()
+  fireEvent.drop(screen.getByRole('group', { name: 'Image drop zone' }), {
+    dataTransfer: { files: [clipboardPng('dropped.png')], types: ['Files'] },
+  })
+  await screen.findByAltText('Attachment preview')
+  expect(screen.getByText('dropped.png')).toBeTruthy()
+  expect(screen.queryByRole('region', { name: 'Attach an image' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+  expect(screen.queryByAltText('Attachment preview')).toBeNull()
+})
+it('browses files through the chooser and closes it with Escape and focus restored', async () => {
+  decodeImages()
+  render(view())
+  const attach = await screen.findByRole('button', { name: 'Attach image' })
+  fireEvent.click(attach)
+  const fileInput = screen.getByLabelText('Choose a JPEG or PNG image') as HTMLInputElement
+  const click = vi.spyOn(fileInput, 'click')
+  fireEvent.click(screen.getByRole('button', { name: 'Choose file' }))
+  expect(click).toHaveBeenCalledOnce()
+  fireEvent.keyDown(screen.getByRole('region', { name: 'Attach an image' }), { key: 'Escape' })
+  expect(screen.queryByRole('region', { name: 'Attach an image' })).toBeNull()
+  expect(document.activeElement).toBe(attach)
+  fireEvent.click(attach)
+  fireEvent.change(fileInput, { target: { files: [clipboardPng('chosen.png')] } })
+  await screen.findByAltText('Attachment preview')
+  expect(screen.getByText('chosen.png')).toBeTruthy()
+})
+it('rejects unsupported paste, oversized drop and multiple images without sending', async () => {
+  render(view())
+  const composer = await screen.findByRole('textbox', { name: 'Message to coach' })
+  fireEvent.paste(composer, { clipboardData: { files: [new File(['gif'], 'test.gif', { type: 'image/gif' })], items: [] } })
+  await screen.findByText('Choose a JPEG or PNG image.')
+  fireEvent.drop(composer, { dataTransfer: {
+    files: [new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' })], types: ['Files'],
+  } })
+  await screen.findByText('Choose an image smaller than 2 MB. Crop or resize larger photos first.')
+  fireEvent.paste(composer, { clipboardData: { files: [clipboardPng(), clipboardPng('second.png')], items: [] } })
+  await screen.findByText('Choose one image at a time.')
+  expect(screen.queryByAltText('Attachment preview')).toBeNull()
+  expect(fetchMock.mock.calls.filter(call => call[1]?.method === 'POST')).toHaveLength(0)
+})
+it('discards a pasted attachment when New chat is selected', async () => {
+  decodeImages()
+  render(view())
+  fireEvent.paste(await screen.findByRole('textbox', { name: 'Message to coach' }), {
+    clipboardData: { files: [clipboardPng()], items: [] },
+  })
+  await screen.findByAltText('Attachment preview')
+  fireEvent.click(screen.getByRole('button', { name: 'New chat' }))
+  expect(screen.queryByAltText('Attachment preview')).toBeNull()
 })

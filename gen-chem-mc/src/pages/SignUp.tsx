@@ -1,3 +1,4 @@
+import PasswordInput from '../features/auth/PasswordInput'
 import { useRef, useState, type FormEvent } from 'react'
 import { isTcuEmail, normalizeEmail } from '../../shared/tcuEmail'
 import { MIN_PASSWORD_LENGTH, type SignUpResult } from '../features/auth/authClient'
@@ -136,11 +137,10 @@ export default function SignUp({ onSignIn }: SignUpProps) {
 
           <div className="auth-field">
             <label className="auth-label" htmlFor="auth-signup-password">Password</label>
-            <input
+            <PasswordInput label="Password"
               ref={passwordInput}
               id="auth-signup-password"
               className="auth-input"
-              type="password"
               name="password"
               autoComplete="new-password"
               value={password}
@@ -155,11 +155,10 @@ export default function SignUp({ onSignIn }: SignUpProps) {
 
           <div className="auth-field">
             <label className="auth-label" htmlFor="auth-signup-confirm">Confirm password</label>
-            <input
+            <PasswordInput label="Confirm password"
               ref={confirmInput}
               id="auth-signup-confirm"
               className="auth-input"
-              type="password"
               name="confirm-password"
               autoComplete="new-password"
               value={confirm}
