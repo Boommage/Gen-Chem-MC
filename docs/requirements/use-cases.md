@@ -1369,3 +1369,8 @@ The student may end during focus or break. The save uses the same timed-session 
 Navigating between app sections does not cancel an in-flight Coach response. It continues in its original conversation, saves, and replaces Thinking when finished; returning before completion shows its live pending state. Sign-out/account changes still clear private UI and cancel browser requests. A full reload remains a separate saved-turn recovery path.
 
 Sign-in, sign-up, and confirmation password fields begin masked and offer individually labelled eye buttons inside the input. Toggling does not submit or change the value, and clearing a field resets it to masked. Image paste/drop/browse share the existing single-image MIME, size, dimension and browser-decode validation; ordinary text paste is preserved.
+
+
+### December 1 automatic study-save timestamp clarification
+
+For UC-TIME-run-study-session and UC-TIME-abandon-study-session, automatic browser timer saves accept start/end times at most five seconds ahead of the server to accommodate clock skew. The captured timestamps and elapsed totals are retained unchanged. Invalid ordering, inconsistent durations, larger future offsets and unauthorized saves still fail visibly; manual study logging retains strict future-date validation. A successful save updates the Study sidebar automatically without requiring Retry.

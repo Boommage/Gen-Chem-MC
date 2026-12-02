@@ -153,3 +153,34 @@ describe('automatic timer history', () => {
     expect((await request('POST', { ...timer, endedAt: new Date(Date.now() + 60000).toISOString() }, 'b')).status).toBe(400)
   })
 })
+
+
+describe('immediate timer saves with a slightly ahead browser clock', () => {
+  const now = Date.parse('2026-12-01T23:00:00.000Z')
+  function body(aheadMs: number, completed = false) {
+    const totalMs = completed ? 60000 : 2500
+    return { id, source: 'timer', method: 'Review notes', startedAt: new Date(now + aheadMs - totalMs).toISOString(),
+      endedAt: new Date(now + aheadMs).toISOString(), totalMs, focusMs: totalMs, breakMs: 0,
+      completed, plannedMs: 60000, focusIntervalMs: 60000, breakIntervalMs: 60000 }
+  }
+  it.each([[600, false], [600, true], [5000, false]] as const)('confirms the first save with %s ms clock skew (complete: %s), and deduplicates retry', async (ahead, completed) => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+    try {
+      const input = body(ahead, completed)
+      const first = await request('POST', input, 'a')
+      expect(first.status).toBe(201)
+      expect(await first.json()).toMatchObject(input)
+      expect(await (await request('GET', undefined, 'a')).json()).toEqual({ sessions: [input] })
+      expect((await request('POST', input, 'a')).status).toBe(200)
+      expect(storage.sqlite.prepare('SELECT COUNT(*) AS n FROM study_sessions').get()).toMatchObject({ n: 1 })
+    } finally { clock.mockRestore() }
+  })
+  it('rejects timer timestamps past the tolerance and keeps manual dates strict', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+    try {
+      expect((await request('POST', body(5001), 'a')).status).toBe(400)
+      expect((await request('POST', { ...entry, startedAt: new Date(now + 600 - 60000).toISOString(), totalMs: 60000 }, 'a')).status).toBe(400)
+      expect(await (await request('GET', undefined, 'a')).json()).toEqual({ sessions: [] })
+    } finally { clock.mockRestore() }
+  })
+})

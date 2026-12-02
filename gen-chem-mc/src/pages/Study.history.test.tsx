@@ -100,3 +100,19 @@ it('retains separate paused timers and never shows A timer to B on account switc
   expect(screen.getByText('Session remaining: 02:45')).toBeTruthy()
   view.close()
 })
+
+
+it('updates the sidebar and confirms an early-ended session immediately without Retry', async () => {
+  const view = await mount()
+  start()
+  act(() => { vi.advanceTimersByTime(2500) })
+  fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+  fireEvent.click(screen.getByRole('button', { name: 'End session' }))
+  await within(view.panel).findByText('Ended early')
+  await screen.findByText('Saved to study history.')
+  expect(within(view.panel).queryByRole('button', { name: 'Retry study history' })).toBeNull()
+  expect(writes).toHaveLength(1)
+  expect(writes[0].body).toMatchObject({ completed: false, totalMs: 2500 })
+  expect(localStorage.getItem(studyTimerKey(STUDENT_A.id) + ':pending:' + writes[0].body.id)).toBeNull()
+  view.close()
+})

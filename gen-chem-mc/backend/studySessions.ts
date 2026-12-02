@@ -4,6 +4,9 @@ import type { WorkerEnv } from './env.ts'
 import { failure, json } from './http.ts'
 const fields = 'id, source, method, started_at AS startedAt, total_ms AS totalMs, focus_ms AS focusMs, break_ms AS breakMs, ended_at AS endedAt, completed, planned_ms AS plannedMs, focus_interval_ms AS focusIntervalMs, break_interval_ms AS breakIntervalMs'
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i
+// Automatic saves arrive immediately after the browser records its end time.
+// A small client/server clock difference must not make every first save fail.
+const TIMER_CLOCK_SKEW_MS = 5_000
 function parseTime(value: unknown) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return NaN
   const day = value.slice(0, 10)
@@ -68,7 +71,8 @@ export async function handleStudySessions(request: Request, env: WorkerEnv, user
     completed = body.completed; planned = body.plannedMs; focus = body.focusMs; rest = body.breakMs
     focusInterval = body.focusIntervalMs; breakInterval = body.breakIntervalMs
   }
-  if (!Number.isFinite(end) || start > now || end > now || end < start || total > end - start) {
+  const latest = now + (body.source === 'timer' ? TIMER_CLOCK_SKEW_MS : 0)
+  if (!Number.isFinite(end) || start > latest || end > latest || end < start || total > end - start) {
     return failure('INVALID_STUDY_START', 'The session must finish before or at the current time.', 400)
   }
   const values = { id: body.id.toLowerCase(), source: body.source, method, startedAt: new Date(start).toISOString(),

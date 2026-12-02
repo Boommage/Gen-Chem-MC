@@ -274,3 +274,8 @@ App.studyTimer.test.tsx covers continuous timing and saving across in-app naviga
 ### December 1 profile-name regression coverage
 
 UC-ACCT-sign-up now collects required first/last names; UC-ACCT-sign-in extension 8b gates incomplete existing profiles on sign-in/restore. CompleteProfile.test.tsx verifies the profile gate, first-name Dashboard greeting, failed-save retry, restoration, session expiry and late-save account isolation. authClient.test.ts verifies Supabase metadata transport/persistence and validation; SignUp.test.tsx verifies required names and trimmed registration. All 470 tests, lint, backend types and the production build pass locally. Account rows remain Partial pending the outstanding hosted/provider acceptance paths. This does not complete email verification or baseline admission.
+
+
+### Immediate timer-save regression
+
+UC-TIME-run-study-session and UC-TIME-abandon-study-session now tolerate at most five seconds of browser/server timestamp skew for automatic saves. backend/studySessions.test.ts covers immediate early-end/completed saves, tolerance boundaries, strict manual-date validation and deduplication; Study.history.test.tsx verifies an early-ended session appears and is confirmed without manual Retry. Local real Worker/D1 first-save/replay checks pass. Hosted acceptance remains Partial until the updated Worker is deployed and the user's first-save flow is repeated. The hosted Coach navigation interruption remains open and is deferred for the demo at Victor's request.

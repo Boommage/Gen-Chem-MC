@@ -172,3 +172,12 @@ Acceptance coverage: Study.run.test.tsx (pause/recovery/offline/controls), study
 ### In-app navigation lifetime
 
 Study stays mounted within the authenticated, per-student AppLayout while its view is hidden on other routes. Its timer, browser lock and automatic history sync keep running during Coach/Dashboard/Progress navigation. Only the active Study view places history into SidebarContext. A full reload/pagehide, offline event, sign-out, or account change still checkpoints a paused timer. App.studyTimer.test.tsx covers phase advancement on Coach, completion/save off-page, full-reload recovery and sign-out retention. This supersedes treating ordinary route navigation as recovery.
+
+
+### Immediate save and browser clock skew
+
+The API previously rejected any timer end timestamp after its own Date.now(), even by one millisecond. An immediate automatic save from a slightly ahead browser could therefore fail while an unchanged manual Retry a moment later succeeded. The December 1 remote diagnostic measured the local clock roughly 0.6 seconds ahead of the Worker using repeated HTTP Date boundaries; the user's Network response confirmed HTTP 400 INVALID_STUDY_START with the future-time validation message.
+
+Automatic timer POSTs now allow at most five seconds of client/server clock skew for start/end timestamps, preserving the original UTC values and exact elapsed totals. End-before-start, inconsistent durations, out-of-range schedules, larger future offsets and owner violations remain rejected. Manual study logs retain strict future-date rejection. The same-ID replay still produces one stored row. This fixes timestamp validation rather than hiding storage/network failures.
+
+backend/studySessions.test.ts covers an immediate early end and completion at +600 ms, the five-second boundary, rejection beyond it, strict manual dates and duplicate-free retry. Study.history.test.tsx checks first-attempt early-end confirmation and automatic sidebar refresh without Retry. A real local Worker/D1 runtime also returned 201 on the first +600 ms request and 200 for its identical replay. The shared Worker must be deployed with this backend change before remote acceptance can pass; no migration is required. Hosted chat interruption is a separate known issue, deferred by Victor for the demo.
