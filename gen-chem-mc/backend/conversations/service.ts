@@ -24,9 +24,22 @@ export async function submitTurn(repo: ConversationRepository, env: WorkerEnv, i
     const keptRows = rows.slice(rows.length - bounded.length)
     const messages: ChatMessage[] = []
     for (const row of keptRows) {
-      const image = row.attachment_id ? row.turn_id === input.clientTurnId && input.image ? input.image
-        : await loadImage(env, repo.userId, await repo.attachment(id, row.attachment_id)) : undefined
-      messages.push({ role: row.role, content: row.content, ...(image ? { image } : {}) })
+      let image
+      let content = row.content
+      if (row.attachment_id) {
+        if (row.turn_id === input.clientTurnId && input.image) image = input.image
+        else {
+          try {
+            image = await loadImage(env, repo.userId, await repo.attachment(id, row.attachment_id))
+          } catch (error) {
+            if (!(error instanceof ConversationError) || error.code !== 'IMAGE_UNAVAILABLE') throw error
+            // A missing historical object must not permanently block this chat.
+            // Keep the text, explicitly identify the gap, and permit reattachment.
+            content += '\n[The image attached to this earlier message is unavailable. Do not infer its contents; ask the student to attach it again if needed.]'
+          }
+        }
+      }
+      messages.push({ role: row.role, content, ...(image ? { image } : {}) })
     }
     await repo.expirePending(id)
     const current = await repo.turn(id, input.clientTurnId)
