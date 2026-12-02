@@ -47,7 +47,7 @@ describe('restoring the session on load', () => {
   it('restores a valid stored session (sign-in 1a)', async () => {
     const probe = mount(createTestAuthClient(session(STUDENT_A)))
     expect(probe()).toBe('loading')
-    await waitFor(() => expect(probe()).toBe('authenticated:student.a@tcu.edu'))
+    await waitFor(() => expect(probe()).toBe('authenticated:student.a@tcu.edu')) // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('is anonymous with no notice when nothing is stored (sign-in step 2)', async () => {
@@ -70,7 +70,7 @@ describe('restoring the session on load', () => {
     expect(client.stored).toBe(true)
     act(() => seen.internal.retry())
     expect(probe()).toBe('loading')
-    await waitFor(() => expect(probe()).toBe('authenticated:student.a@tcu.edu'))
+    await waitFor(() => expect(probe()).toBe('authenticated:student.a@tcu.edu')) // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('keeps the 1b notice when StrictMode restores twice', async () => {
@@ -108,7 +108,7 @@ describe('mid-session refusal (sign-in, any step after 8)', () => {
     const { client, probe } = await signedIn()
     client.tokenResult = { kind: 'unavailable' }
     await expect(seen.auth.getAccessToken()).rejects.toThrow(TOKEN_UNAVAILABLE)
-    expect(probe()).toBe('authenticated:student.a@tcu.edu')
+    expect(probe()).toBe('authenticated:student.a@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('returns the current token for the signed-in student', async () => {
@@ -188,7 +188,7 @@ describe('signing out', () => {
     mount(client)
     await waitFor(() => expect(seen.auth.state.status).toBe('authenticated'))
     act(() => { void seen.auth.signOut() })
-    expect(await seen.internal.signIn(STUDENT_B.email!, 'test-only-password')).toEqual({ ok: false, reason: 'unavailable' })
+    expect(await seen.internal.signIn(STUDENT_B.email!, 'test-only-password')).toEqual({ ok: false, reason: 'unavailable' }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(client.signInWithPassword).not.toHaveBeenCalled()
   })
 
@@ -218,7 +218,7 @@ describe('signing in', () => {
     client.signInResult = { ok: true, user: STUDENT_B }
     const probe = mount(client)
     await waitFor(() => expect(probe()).toBe('anonymous|session-ended'))
-    await act(async () => { await seen.internal.signIn(STUDENT_B.email!, 'test-only-password') })
+    await act(async () => { await seen.internal.signIn(STUDENT_B.email!, 'test-only-password') }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(probe()).toBe('authenticated:student.b@tcu.edu')
   })
 
@@ -227,6 +227,6 @@ describe('signing in', () => {
     const probe = mount(client)
     await waitFor(() => expect(probe()).toBe('anonymous'))
     act(() => client.emit({ event: 'SIGNED_IN', user: STUDENT_A }))
-    expect(probe()).toBe('authenticated:student.a@tcu.edu')
+    expect(probe()).toBe('authenticated:student.a@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 })
