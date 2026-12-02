@@ -5,7 +5,7 @@ import { AUTH_STORAGE_KEY, createAuthClient, type AuthChange } from './authClien
 // tests also guard the SDK behaviors the account design relies on.
 
 const URL_BASE = 'https://test-only.supabase.co'
-const STUDENT = { id: '0b6f3c1e-8f1a-4c2d-9e3b-5a7d9c1f2e4a', email: 'student@tcu.edu' }
+const STUDENT = { id: '0b6f3c1e-8f1a-4c2d-9e3b-5a7d9c1f2e4a', email: 'student@tcu.edu' } // ggignore: fabricated auth fixture; mocked transport, no live credentials
 
 class MemoryStorage implements Storage {
   private items = new Map<string, string>()
@@ -17,11 +17,11 @@ class MemoryStorage implements Storage {
   setItem(key: string, value: string) { this.items.set(key, String(value)) }
 }
 
-function session(expiresInSeconds: number, token = 'test-only-access') {
+function session(expiresInSeconds: number, token = 'test-only-access') { // ggignore: fabricated auth fixture; mocked transport, no live credentials
   const now = Math.floor(Date.now() / 1000)
   return {
     access_token: token,
-    refresh_token: 'test-only-refresh',
+    refresh_token: 'test-only-refresh', // ggignore: fabricated auth fixture; mocked transport, no live credentials
     token_type: 'bearer',
     expires_in: expiresInSeconds,
     expires_at: now + expiresInSeconds,
@@ -53,7 +53,7 @@ afterEach(async () => {
 function setup(options: { sessionTimeoutMs?: number; requestTimeoutMs?: number; signOutTimeoutMs?: number; store?: Storage } = {}) {
   const client = createAuthClient({
     url: URL_BASE,
-    publishableKey: 'test-only-publishable',
+    publishableKey: 'test-only-publishable', // ggignore: fabricated auth fixture; mocked transport, no live credentials
     storage: options.store ?? storage,
     sessionTimeoutMs: options.sessionTimeoutMs ?? 2000,
     requestTimeoutMs: options.requestTimeoutMs ?? 2000,
@@ -78,7 +78,7 @@ describe('restoring a stored session', () => {
   it('restores a valid stored session without contacting the provider (sign-in 1a)', async () => {
     store(session(3600))
     const { client } = setup()
-    expect(await client.restoreSession()).toEqual({ kind: 'session', user: STUDENT, accessToken: 'test-only-access' })
+    expect(await client.restoreSession()).toEqual({ kind: 'session', user: STUDENT, accessToken: 'test-only-access' }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(requests).toEqual([])
   })
 
@@ -116,7 +116,7 @@ describe('restoring a stored session', () => {
     respond = responder
     const { client, changes } = setup({ requestTimeoutMs: 50, sessionTimeoutMs: 300 })
     expect(await client.restoreSession()).toEqual({ kind: 'unavailable' })
-    expect(JSON.parse(storage.getItem(AUTH_STORAGE_KEY) ?? 'null')).toMatchObject({ refresh_token: 'test-only-refresh' })
+    expect(JSON.parse(storage.getItem(AUTH_STORAGE_KEY) ?? 'null')).toMatchObject({ refresh_token: 'test-only-refresh' }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(changes).not.toContainEqual({ event: 'SIGNED_OUT' })
   })
 
@@ -131,11 +131,11 @@ describe('restoring a stored session', () => {
     vi.setSystemTime(Date.now() + 31_000)
     await new Promise((done) => setTimeout(done, 1500))
     expect(await client.restoreSession()).toEqual({ kind: 'unavailable' })
-    respond = async (url) => url.pathname === '/auth/v1/token' ? Response.json(session(3600, 'test-only-refreshed')) : Response.json({})
+    respond = async (url) => url.pathname === '/auth/v1/token' ? Response.json(session(3600, 'test-only-refreshed')) : Response.json({}) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(await client.restoreSession()).toEqual({ kind: 'unavailable' })
     vi.setSystemTime(Date.now() + 61_000)
-    expect(await client.restoreSession()).toEqual({ kind: 'session', user: STUDENT, accessToken: 'test-only-refreshed' })
-    expect(JSON.parse(storage.getItem(AUTH_STORAGE_KEY) ?? 'null')).toMatchObject({ access_token: 'test-only-refreshed' })
+    expect(await client.restoreSession()).toEqual({ kind: 'session', user: STUDENT, accessToken: 'test-only-refreshed' }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    expect(JSON.parse(storage.getItem(AUTH_STORAGE_KEY) ?? 'null')).toMatchObject({ access_token: 'test-only-refreshed' }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 })
 
@@ -143,7 +143,7 @@ describe('signing in', () => {
   it('stores the session and announces the student on success (sign-in steps 7, 8)', async () => {
     respond = async () => Response.json(session(3600))
     const { client, changes } = setup()
-    expect(await client.signInWithPassword('student@tcu.edu', 'test-only-password')).toEqual({ ok: true, user: STUDENT })
+    expect(await client.signInWithPassword('student@tcu.edu', 'test-only-password')).toEqual({ ok: true, user: STUDENT }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(storage.getItem(AUTH_STORAGE_KEY)).not.toBeNull()
     expect(changes).toContainEqual({ event: 'SIGNED_IN', user: STUDENT })
     expect(requests[0].searchParams.get('grant_type')).toBe('password')
@@ -159,7 +159,7 @@ describe('signing in', () => {
   ])('maps %s to an application outcome and stores nothing', async (_, responder, reason) => {
     respond = responder
     const { client } = setup({ requestTimeoutMs: 50 })
-    expect(await client.signInWithPassword('student@tcu.edu', 'test-only-password')).toEqual({ ok: false, reason })
+    expect(await client.signInWithPassword('student@tcu.edu', 'test-only-password')).toEqual({ ok: false, reason }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(storage.length).toBe(0)
   })
 })
@@ -171,7 +171,7 @@ describe('signing up', () => {
   it('stores the session and announces the student when the account is created (sign-up steps 6-8)', async () => {
     respond = async () => Response.json(session(3600))
     const { client, changes } = setup()
-    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: true, user: STUDENT })
+    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: true, user: STUDENT }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(storage.getItem(AUTH_STORAGE_KEY)).not.toBeNull()
     expect(changes).toContainEqual({ event: 'SIGNED_IN', user: STUDENT })
     expect(requests.map((url) => url.pathname)).toEqual(['/auth/v1/signup'])
@@ -186,14 +186,14 @@ describe('signing up', () => {
       return Response.json(session(3600))
     }
     const { client } = setup()
-    await client.signUp('student@tcu.edu', 'test-only-password')
-    expect(body).toMatchObject({ email: 'student@tcu.edu', password: 'test-only-password', data: {} })
+    await client.signUp('student@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    expect(body).toMatchObject({ email: 'student@tcu.edu', password: 'test-only-password', data: {} }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('reports an account created without a session, storing nothing and announcing nothing (sign-up 7e)', async () => {
     respond = async () => Response.json(session(3600).user)
     const { client, changes } = setup()
-    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: false, reason: 'no-session' })
+    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: false, reason: 'no-session' }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(storage.length).toBe(0)
     expect(changes).toEqual([])
   })
@@ -201,7 +201,7 @@ describe('signing up', () => {
   it('maps a weak password to weak-password with the provider’s reasons (sign-up 7b)', async () => {
     respond = weakPassword(['length', 'pwned'])
     const { client } = setup()
-    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: false, reason: 'weak-password', weakReasons: ['length', 'pwned'] })
+    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: false, reason: 'weak-password', weakReasons: ['length', 'pwned'] }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(storage.length).toBe(0)
   })
 
@@ -219,7 +219,7 @@ describe('signing up', () => {
   ])('maps %s to an application outcome and stores nothing (sign-up 7a, 7c, 7d)', async (_, responder, reason) => {
     respond = responder
     const { client, changes } = setup({ requestTimeoutMs: 50 })
-    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: false, reason })
+    expect(await client.signUp('student@tcu.edu', 'test-only-password')).toEqual({ ok: false, reason }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(storage.length).toBe(0)
     expect(changes).toEqual([])
   })

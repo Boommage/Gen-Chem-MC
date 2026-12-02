@@ -31,7 +31,7 @@ describe('account menu', () => {
     mountShell(client)
     await screen.findByRole('heading', { name: 'Sign in' })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: STUDENT_A.email } })
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Expand sidebar' }))
     expect((await screen.findByText(STUDENT_A.email!)).closest('button')).toBe(menuButton())

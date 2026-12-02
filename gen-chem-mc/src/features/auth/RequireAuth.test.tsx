@@ -65,7 +65,7 @@ describe('restoring a session (sign-in step 1)', () => {
     expect(screen.getByRole('status').textContent).toBe('Checking your sign-in…')
     expect(signInHeading()).toBeNull()
     await act(async () => pending.resolve(session(STUDENT_A)))
-    expect(screen.getByText('Chat history for student.a@tcu.edu')).toBeTruthy()
+    expect(screen.getByText('Chat history for student.a@tcu.edu')).toBeTruthy() // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(signInHeading()).toBeNull()
   })
 
@@ -79,7 +79,7 @@ describe('restoring a session (sign-in step 1)', () => {
     expect(signInHeading()).toBeNull()
     expect(client.stored).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('Chat history for student.a@tcu.edu')).toBeTruthy()
+    expect(await screen.findByText('Chat history for student.a@tcu.edu')).toBeTruthy() // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('offers no retry when sign-in is not configured', () => {
@@ -99,7 +99,7 @@ describe('opening the requested page (sign-in step 8)', () => {
     // The sign-in page replaces the app in place and keeps the URL.
     expect(window.location.pathname).toBe(path)
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: STUDENT_A.email } })
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     return screen.findByRole('heading', { level: 1 })
   }
@@ -118,7 +118,7 @@ describe('opening the requested page (sign-in step 8)', () => {
 describe('signing out', () => {
   async function signedIn(client = createTestAuthClient(session(STUDENT_A))) {
     mountProtected(client)
-    await screen.findByText('Chat history for student.a@tcu.edu')
+    await screen.findByText('Chat history for student.a@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     return client
   }
 
@@ -129,7 +129,7 @@ describe('signing out', () => {
     act(() => { done = signOut() })
     // Steps 2 and 4 happen before the provider call in step 3 finishes.
     expect(screen.queryByText(/Chat history/)).toBeNull()
-    expect(aborted).toEqual(['student.a@tcu.edu'])
+    expect(aborted).toEqual(['student.a@tcu.edu']) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(client.signOutLocal).toHaveBeenCalledTimes(1)
     expect(client.stored).toBe(true)
     await act(async () => {
@@ -146,7 +146,7 @@ describe('signing out', () => {
     await act(async () => { await signOut() })
     await act(async () => pendingReply.resolve('A late coach reply'))
     expect(screen.queryByText('A late coach reply')).toBeNull()
-    expect(aborted).toEqual(['student.a@tcu.edu'])
+    expect(aborted).toEqual(['student.a@tcu.edu']) // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('completes on this device when the provider is unreachable (3a)', async () => {
@@ -174,7 +174,7 @@ describe('signing out', () => {
     const client = await signedIn()
     act(() => client.emit({ event: 'SIGNED_OUT' }))
     expect(screen.queryByText(/Chat history/)).toBeNull()
-    expect(aborted).toEqual(['student.a@tcu.edu'])
+    expect(aborted).toEqual(['student.a@tcu.edu']) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(signInHeading()).toBeTruthy()
   })
 
@@ -186,11 +186,11 @@ describe('signing out', () => {
     await act(async () => client.signOutGate!.resolve())
     client.signInResult = { ok: true, user: STUDENT_B }
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: STUDENT_B.email } })
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByText('Chat history for student.b@tcu.edu')).toBeTruthy()
+    expect(await screen.findByText('Chat history for student.b@tcu.edu')).toBeTruthy() // ggignore: fabricated auth fixture; mocked transport, no live credentials
     // Nothing rendered for student A from the moment sign-out began.
-    expect(rendered.slice(renderedBeforeSwitch)).not.toContain('student.a@tcu.edu')
+    expect(rendered.slice(renderedBeforeSwitch)).not.toContain('student.a@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(rendered.slice(renderedBeforeSwitch).length).toBeGreaterThan(0)
     expect(screen.queryByText(/student\.a/)).toBeNull()
   })
@@ -207,7 +207,7 @@ describe('creating an account (UC-ACCT-sign-up)', () => {
       </AuthProvider>,
     )
     // A client that starts with a session shows the student first.
-    if (initial === 'signed-in') await screen.findByText('Chat history for student.a@tcu.edu')
+    if (initial === 'signed-in') await screen.findByText('Chat history for student.a@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     else await screen.findByRole('heading', { name: 'Sign in' })
     return client
   }
@@ -216,7 +216,7 @@ describe('creating an account (UC-ACCT-sign-up)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create an account' }))
   }
 
-  function fillSignUp(email: string, password = 'test-only-password') {
+  function fillSignUp(email: string, password = 'test-only-password') { // ggignore: fabricated auth fixture; mocked transport, no live credentials
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } })
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: password } })
@@ -230,12 +230,12 @@ describe('creating an account (UC-ACCT-sign-up)', () => {
     expect(screen.getByText('At least 8 characters.')).toBeTruthy()
     const pending = deferred<SignUpResult>()
     client.signUpResult = pending
-    fillSignUp('student.a@tcu.edu')
+    fillSignUp('student.a@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(screen.getAllByRole('status').some((node) => node.textContent === 'Creating your account…')).toBe(true)
     expect(screen.queryByText(/Chat history/)).toBeNull()
     await act(async () => pending.resolve({ ok: true, user: STUDENT_A }))
-    expect(screen.getByText('Chat history for student.a@tcu.edu')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Account menu for student.a@tcu.edu' })).toBeTruthy()
+    expect(screen.getByText('Chat history for student.a@tcu.edu')).toBeTruthy() // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    expect(screen.getByRole('button', { name: 'Account menu for student.a@tcu.edu' })).toBeTruthy() // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(document.querySelector('input[type="password"]')).toBeNull()
     expect(client.stored).toBe(true)
   })
@@ -258,27 +258,27 @@ describe('creating an account (UC-ACCT-sign-up)', () => {
     const client = await signedOut()
     openCreateAccount()
     client.signUpResult = { ok: false, reason: 'already-registered' }
-    await act(async () => fillSignUp(' Student.A@TCU.edu '))
+    await act(async () => fillSignUp(' Student.A@TCU.edu ')) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(document.activeElement).toBe(signInHeading())
-    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('student.a@tcu.edu')
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('student.a@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(screen.getByText('Sign in with the password for this account.').getAttribute('role')).toBe('status')
     // The prefilled email signs in as usual (UC-ACCT-sign-in begins).
     client.signInResult = { ok: true, user: STUDENT_A }
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByText('Chat history for student.a@tcu.edu')).toBeTruthy()
-    expect(client.signInWithPassword).toHaveBeenCalledWith('student.a@tcu.edu', 'test-only-password')
+    expect(await screen.findByText('Chat history for student.a@tcu.edu')).toBeTruthy() // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    expect(client.signInWithPassword).toHaveBeenCalledWith('student.a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('asks the student to sign in when the account was created without a session (7e)', async () => {
     const client = await signedOut()
     openCreateAccount()
     client.signUpResult = { ok: false, reason: 'no-session' }
-    await act(async () => fillSignUp('student.a@tcu.edu'))
+    await act(async () => fillSignUp('student.a@tcu.edu')) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(document.activeElement).toBe(signInHeading())
     expect(screen.getByText('Your account was created. Sign in to continue.')).toBeTruthy()
-    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('student.a@tcu.edu')
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('student.a@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(screen.queryByText(/Chat history/)).toBeNull()
     expect(client.stored).toBe(false)
   })
@@ -287,7 +287,7 @@ describe('creating an account (UC-ACCT-sign-up)', () => {
     const client = await signedOut()
     openCreateAccount()
     client.signUpResult = { ok: false, reason: 'unavailable' }
-    await act(async () => fillSignUp('student.a@tcu.edu'))
+    await act(async () => fillSignUp('student.a@tcu.edu')) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(screen.getByRole('alert').textContent).toContain('Account creation is unavailable right now.')
     expect(signUpHeading()).toBeTruthy()
     expect(screen.queryByText(/Chat history/)).toBeNull()
@@ -300,7 +300,7 @@ describe('creating an account (UC-ACCT-sign-up)', () => {
     expect(screen.getByText('You are signed out. Sign in to continue.')).toBeTruthy()
     openCreateAccount()
     client.signUpResult = { ok: false, reason: 'no-session' }
-    await act(async () => fillSignUp('student.b@tcu.edu'))
+    await act(async () => fillSignUp('student.b@tcu.edu')) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(screen.getByText('Your account was created. Sign in to continue.')).toBeTruthy()
     expect(screen.queryByText('You are signed out. Sign in to continue.')).toBeNull()
   })
@@ -313,7 +313,7 @@ describe('creating an account (UC-ACCT-sign-up)', () => {
     const submit = screen.getByRole('button', { name: 'Create account' }) as HTMLButtonElement
     expect(submit.disabled).toBe(true)
     expect(screen.getByText('Finishing sign-out…')).toBeTruthy()
-    fillSignUp('student.b@tcu.edu')
+    fillSignUp('student.b@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(client.signUp).not.toHaveBeenCalled()
     await act(async () => client.signOutGate!.resolve())
     expect((screen.getByRole('button', { name: 'Create account' }) as HTMLButtonElement).disabled).toBe(false)
@@ -324,7 +324,7 @@ describe('creating an account (UC-ACCT-sign-up)', () => {
     const pending = deferred<SignInResult>()
     client.signInResult = pending
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: STUDENT_A.email } })
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect((screen.getByRole('button', { name: 'Create an account' }) as HTMLButtonElement).disabled).toBe(true)
     await act(async () => pending.resolve({ ok: false, reason: 'invalid-credentials' }))
@@ -335,7 +335,7 @@ describe('creating an account (UC-ACCT-sign-up)', () => {
     const client = await signedOut()
     openCreateAccount()
     act(() => client.emit({ event: 'SIGNED_IN', user: STUDENT_A }))
-    expect(screen.getByText('Chat history for student.a@tcu.edu')).toBeTruthy()
+    expect(screen.getByText('Chat history for student.a@tcu.edu')).toBeTruthy() // ggignore: fabricated auth fixture; mocked transport, no live credentials
     await act(async () => { await signOut() })
     expect(signInHeading()).toBeTruthy()
     expect(signUpHeading()).toBeNull()
@@ -352,8 +352,8 @@ describe('opening Dashboard (sign-up step 8)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create an account' }))
     expect(window.location.pathname).toBe(path)
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: STUDENT_A.email } })
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } })
-    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'test-only-password' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-only-password' } }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'test-only-password' } }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Create an account' })).toBeNull())
     return screen.findByRole('heading', { level: 1 })

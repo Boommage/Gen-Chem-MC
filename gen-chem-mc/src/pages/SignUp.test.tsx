@@ -34,7 +34,7 @@ function fillAndSubmit(email: string, password: string, confirm = password) {
 async function failWith(result: SignUpResult) {
   const page = await signUpPage()
   page.client.signUpResult = result
-  await act(async () => fillAndSubmit('Student.A@tcu.edu', 'test-only-password'))
+  await act(async () => fillAndSubmit('Student.A@tcu.edu', 'test-only-password')) // ggignore: fabricated auth fixture; mocked transport, no live credentials
   return page
 }
 
@@ -44,9 +44,9 @@ describe('creating an account (main scenario)', () => {
     expect(screen.getByText('At least 8 characters.')).toBeTruthy()
     const pending = deferred<SignUpResult>()
     client.signUpResult = pending
-    fillAndSubmit('student.a@tcu.edu', 'test-only-password')
+    fillAndSubmit('student.a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
 
-    expect(client.signUp).toHaveBeenCalledExactlyOnceWith('student.a@tcu.edu', 'test-only-password')
+    expect(client.signUp).toHaveBeenCalledExactlyOnceWith('student.a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(submitButton().disabled).toBe(true)
     expect(submitButton().textContent).toBe('Creating your account…')
     expect(screen.getAllByRole('status').some((node) => node.textContent === 'Creating your account…')).toBe(true)
@@ -60,8 +60,8 @@ describe('creating an account (main scenario)', () => {
 
   it('sends the normalized address to the identity provider (5b)', async () => {
     const { client } = await signUpPage()
-    fillAndSubmit(' A@TCU.EDU ', 'test-only-password')
-    expect(client.signUp).toHaveBeenCalledWith('a@tcu.edu', 'test-only-password')
+    fillAndSubmit(' A@TCU.EDU ', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    expect(client.signUp).toHaveBeenCalledWith('a@tcu.edu', 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('offers Sign in instead without contacting the identity provider (1a)', async () => {
@@ -74,10 +74,10 @@ describe('creating an account (main scenario)', () => {
 
 describe('checking the form (step 5)', () => {
   it.each([
-    ['email', '', 'test-only-password', 'test-only-password', 'Email is required.', emailField],
-    ['whitespace-only email', '   ', 'test-only-password', 'test-only-password', 'Email is required.', emailField],
-    ['password', 'student.a@tcu.edu', '', 'test-only-password', 'Password is required.', passwordField],
-    ['confirmation', 'student.a@tcu.edu', 'test-only-password', '', 'Confirm your password.', confirmField],
+    ['email', '', 'test-only-password', 'test-only-password', 'Email is required.', emailField], // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    ['whitespace-only email', '   ', 'test-only-password', 'test-only-password', 'Email is required.', emailField], // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    ['password', 'student.a@tcu.edu', '', 'test-only-password', 'Password is required.', passwordField], // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    ['confirmation', 'student.a@tcu.edu', 'test-only-password', '', 'Confirm your password.', confirmField], // ggignore: fabricated auth fixture; mocked transport, no live credentials
   ])('marks an empty %s as required and does not contact the provider (5a)', async (_, email, password, confirm, message, field) => {
     const { client } = await signUpPage()
     fillAndSubmit(email, password, confirm)
@@ -100,7 +100,7 @@ describe('checking the form (step 5)', () => {
 
   it.each(['a@gmail.com', 'a@my.tcu.edu', 'a@tcu.edu.example'])('rejects %s with the create-account message (5b)', async (email) => {
     const { client } = await signUpPage()
-    fillAndSubmit(email, 'test-only-password')
+    fillAndSubmit(email, 'test-only-password') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(screen.getAllByText('Only TCU email addresses (@tcu.edu) can create an account.').length).toBeGreaterThan(0)
     expect(document.activeElement).toBe(emailField())
     expect(client.signUp).not.toHaveBeenCalled()
@@ -108,7 +108,7 @@ describe('checking the form (step 5)', () => {
 
   it('shows the unmet rule for a 7-character password and keeps both passwords (5c)', async () => {
     const { client } = await signUpPage()
-    fillAndSubmit('student.a@tcu.edu', 'seven77')
+    fillAndSubmit('student.a@tcu.edu', 'seven77') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(screen.getAllByText('Password must be at least 8 characters.').length).toBeGreaterThan(0)
     expect(passwordField().value).toBe('seven77')
     expect(confirmField().value).toBe('seven77')
@@ -118,25 +118,25 @@ describe('checking the form (step 5)', () => {
 
   it('accepts an 8-character password, counting spaces (5c)', async () => {
     const { client } = await signUpPage()
-    fillAndSubmit('student.a@tcu.edu', ' eight8 ')
-    expect(client.signUp).toHaveBeenCalledWith('student.a@tcu.edu', ' eight8 ')
+    fillAndSubmit('student.a@tcu.edu', ' eight8 ') // ggignore: fabricated auth fixture; mocked transport, no live credentials
+    expect(client.signUp).toHaveBeenCalledWith('student.a@tcu.edu', ' eight8 ') // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it('says the passwords don’t match and clears both (5d)', async () => {
     const { client } = await signUpPage()
-    fillAndSubmit('student.a@tcu.edu', 'test-only-password', 'test-only-passwort')
+    fillAndSubmit('student.a@tcu.edu', 'test-only-password', 'test-only-passwort') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(screen.getAllByText('Passwords don’t match.').length).toBeGreaterThan(0)
     expect(confirmField().getAttribute('aria-invalid')).toBe('true')
     expect(passwordField().value).toBe('')
     expect(confirmField().value).toBe('')
-    expect(emailField().value).toBe('student.a@tcu.edu')
+    expect(emailField().value).toBe('student.a@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(document.activeElement).toBe(passwordField())
     expect(client.signUp).not.toHaveBeenCalled()
   })
 
   it('clears both passwords when they differ even if the first is also too short (5c and 5d)', async () => {
     const { client } = await signUpPage()
-    fillAndSubmit('student.a@tcu.edu', 'short', 'shorter')
+    fillAndSubmit('student.a@tcu.edu', 'short', 'shorter') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(screen.getAllByText('Password must be at least 8 characters.').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Passwords don’t match.').length).toBeGreaterThan(0)
     expect(passwordField().value).toBe('')
@@ -149,11 +149,11 @@ describe('identity provider outcomes (step 7)', () => {
   it('says the account could not be created and offers Sign in with the email (7a)', async () => {
     const { onSignIn } = await failWith({ ok: false, reason: 'already-registered' })
     expect(alertText()).toContain('An account couldn’t be created with this email address.')
-    expect(emailField().value).toBe('Student.A@tcu.edu')
+    expect(emailField().value).toBe('Student.A@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(passwordField().value).toBe('')
     expect(confirmField().value).toBe('')
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(onSignIn).toHaveBeenCalledExactlyOnceWith({ email: 'student.a@tcu.edu', notice: 'account-exists' })
+    expect(onSignIn).toHaveBeenCalledExactlyOnceWith({ email: 'student.a@tcu.edu', notice: 'account-exists' }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
   })
 
   it.each([
@@ -179,7 +179,7 @@ describe('identity provider outcomes (step 7)', () => {
   it('says account creation is unavailable, keeps the email, and Try again moves to the password (7c)', async () => {
     const { client } = await failWith({ ok: false, reason: 'unavailable' })
     expect(alertText()).toContain('Account creation is unavailable right now. Please try again.')
-    expect(emailField().value).toBe('Student.A@tcu.edu')
+    expect(emailField().value).toBe('Student.A@tcu.edu') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(passwordField().value).toBe('')
     expect(confirmField().value).toBe('')
     expect(client.stored).toBe(false)
@@ -195,7 +195,7 @@ describe('identity provider outcomes (step 7)', () => {
 
   it('hands off to sign-in with the email when the account has no session (7e)', async () => {
     const { client, onSignIn } = await failWith({ ok: false, reason: 'no-session' })
-    expect(onSignIn).toHaveBeenCalledExactlyOnceWith({ email: 'student.a@tcu.edu', notice: 'account-created' })
+    expect(onSignIn).toHaveBeenCalledExactlyOnceWith({ email: 'student.a@tcu.edu', notice: 'account-created' }) // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(client.stored).toBe(false)
   })
 })
@@ -212,7 +212,7 @@ describe('accessibility', () => {
 
   it('keeps the rule linked alongside a field error, and announces errors', async () => {
     await signUpPage()
-    fillAndSubmit('student.a@tcu.edu', 'short')
+    fillAndSubmit('student.a@tcu.edu', 'short') // ggignore: fabricated auth fixture; mocked transport, no live credentials
     expect(passwordField().getAttribute('aria-describedby')).toBe('auth-signup-password-rule auth-signup-password-error')
     expect(screen.getByRole('alert').textContent).toContain('Password must be at least 8 characters.')
   })

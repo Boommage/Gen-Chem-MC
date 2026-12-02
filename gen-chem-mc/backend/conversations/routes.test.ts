@@ -338,3 +338,13 @@ describe('saved chat HTTP integration', () => {
     expect(storage.sqlite.prepare('SELECT COUNT(*) AS count FROM image_deletions').get()?.count).toBe(0)
   })
 })
+
+it('keeps a conversation usable when a historical image disappears, including reattachment', async () => {
+  expect((await call('', 'POST', first(1, 'Check this image', PNG_IMAGE))).status).toBe(200)
+  objects.clear()
+  const followup = await call(`/${id(1)}/turns`, 'POST', { clientTurnId: id(3011), content: 'Can we continue with text?' })
+  expect(followup.status).toBe(200)
+  expect(run.mock.calls.at(-1)?.[1].messages[1].content).toContain('image attached to this earlier message is unavailable')
+  expect((await call(`/${id(1)}/turns`, 'POST', { clientTurnId: id(3012), content: 'Here is the image again', image: PNG_IMAGE })).status).toBe(200)
+  expect(storage.sqlite.prepare("SELECT COUNT(*) AS n FROM turns WHERE status = 'completed'").get()).toMatchObject({ n: 3 })
+})
