@@ -38,6 +38,7 @@ _Within one use case, `PRE-1`, `POST-1`, and the step numbers are local and may 
 | 2026-12-01 | 0.7 | Specified `UC-ACCT-sign-up`: `@tcu.edu` email and password with an 8-character minimum, signed in immediately. Email verification is off for this increment until an email provider is chosen (`OI-ACCT-EMAIL-VERIFICATION`); an already-registered address is reported (`OI-ACCT-SIGNUP-ENUMERATION`). Password reset and research consent deferred. | Giang Tran, Aria |
 | 2026-12-01 | 0.8 | Design review of `UC-ACCT-sign-up`: step 8 opens Dashboard after successful sign-up; 5c1 keeps the passwords; replaced the reference to an unlisted password-reset use case with `OI-ACCT-EMAIL-VERIFICATION`. `UC-ACCT-sign-in` PRE-2, 7b, and the token-verification note apply only while Confirm email is on; the dashboard-accounts assumption is superseded. | Giang Tran, Aria |
 | 2026-12-01 | 0.9 | Victor requires first/last names at sign-up and completion of missing names on the next sign-in/session restore; Dashboard uses the signed-in student's first name. Navigation, image input and password visibility behavior clarified below. | Victor |
+| 2026-12-02 | 0.10 | Design review of `UC-BNCH-complete-baseline-assessment`: the coach's use of the baseline moved out of step 14 into a follow-up awaiting `OI-BNCH-COACH-USE`; extension 12b no longer keeps unsubmitted answers; added extension 12d (a retired question set); linked the new [BNCH design](../design/bnch.md). | Amarachi Chiemela, Sam Shema |
 
 ---
 
@@ -189,7 +190,7 @@ The four active `BNCH` use cases, the `CHAT` use cases with a heading in Section
 11. The student submits the completed assessment.
 12. The system validates the required responses.
 13. The system scores the chemistry answers by topic, stores the responses, the baseline, and the name-sharing choice, marks the assessment complete, and confirms completion to the student.
-14. The system lets the student into the application. The coach uses the baseline from the student's next conversation.
+14. The system lets the student into the application.
 15. Use case ends.
 
 **Extensions:**
@@ -223,9 +224,11 @@ The four active `BNCH` use cases, the `CHAT` use cases with a heading in Section
     - 12a2. The student provides the missing response or responses.
     - 12a3. The flow rejoins at step 12.
 - **12b. The student's session expired before submission:**
-    - 12b1. The system asks the student to sign in again, keeps the entered responses where feasible, and the flow rejoins at step 11.
+    - 12b1. The system asks the student to sign in again. Unsubmitted responses are not kept, so that no student content stays on the device; after signing in, the flow starts again at step 2.
 - **12c. The student already completed the assessment** (for example, on another device):
     - 12c1. The system does not store a second set of responses or change the baseline, tells the student their assessment is already complete, and continues at step 14.
+- **12d. The question set the student started is no longer accepted** (a later release retired it):
+    - 12d1. The system explains that the questions have been updated, stores nothing, and the flow starts again at step 2 with the current question set. A student on a question set that is still accepted finishes it and is scored against it.
 - **13a. The system cannot save the responses or calculate the baseline:**
     - 13a1. The system informs the student that the assessment could not be saved, stores nothing, and preserves the entered responses for another attempt where feasible (POST-5).
     - 13a2. The student retries submission or terminates the use case. The student stays at the assessment until it is saved.
@@ -247,9 +250,9 @@ The four active `BNCH` use cases, the `CHAT` use cases with a heading in Section
 | question-set version | Identifier | The version included in the application when the student started; changes only in a new release | — | — |
 | assessment completion status and date | Boolean and date-time (UTC) | Set to complete only after the responses, baseline, and choice are stored together | Student-specific; checked every time the student opens the application | Benchmark Quiz |
 
-The chemistry part calibrates the coach; it does not teach. The coach uses the baseline only to choose the level of its guiding questions, never to explain content or give answers (`BR-no-content-teaching`). Every request requires a signed-in student and reaches only that student's records (`SEC-authentication`, `SEC-student-isolation`); the instructor's access follows `SEC-instructor-visibility`. The submission is one transaction: if any part fails, nothing is stored and the assessment is not marked complete. The assessment should be short enough that a first-time student reaches their study plan within five minutes of finishing onboarding (`USE-study-plan`), and the page meets `USE-accessibility`. The [baseline assessment design-of-record](../design/design-of-record.md) predates this revision and must be revised before implementation.
+The chemistry part calibrates the coach; it does not teach. The coach uses the baseline only to choose the level of its guiding questions, never to explain content or give answers (`BR-no-content-teaching`). Every request requires a signed-in student and reaches only that student's records (`SEC-authentication`, `SEC-student-isolation`); the instructor's access follows `SEC-instructor-visibility`. The submission is one transaction: if any part fails, nothing is stored and the assessment is not marked complete. The assessment should be short enough that a first-time student reaches their study plan within five minutes of finishing onboarding (`USE-study-plan`), and the page meets `USE-accessibility`. Using the baseline in coaching is a follow-up awaiting `OI-BNCH-COACH-USE`; this use case stores it. The [BNCH design](../design/bnch.md) records how this is built.
 
-**Related Use Cases:** `UC-ACCT-sign-in`, `UC-BNCH-view-baseline-results`, `UC-BNCH-view-class-baseline-results`, `UC-CHAT-work-through-problem` (uses the baseline)
+**Related Use Cases:** `UC-ACCT-sign-in`, `UC-BNCH-view-baseline-results`, `UC-BNCH-view-class-baseline-results`, `UC-CHAT-work-through-problem` (will use the baseline once `OI-BNCH-COACH-USE` is answered)
 **Assumptions:** Students answer on their own, without looking answers up; the "I'm not sure" option reduces guessing.
 **Open Issues:**
 

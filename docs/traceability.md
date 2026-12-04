@@ -56,7 +56,7 @@ _Rule text and sources live in [business rules](requirements/business-rules.md).
 | `BR-student-initiated-breakdown` | Heidi Conrad, client meeting notes | `UC-CHAT-work-through-problem` extension 7a; [`policy.ts`](../gen-chem-mc/backend/policy.ts). **Not yet cited** in that use case's Business Rules field |
 | `BR-no-content-teaching` | Client project brief | [`policy.ts`](../gen-chem-mc/backend/policy.ts); constrains `FEAT-study-planning` (candidate). No specified use case cites it yet |
 | `BR-leaderboard-professor-only` _(unconfirmed)_ | Team brainstorm, not client-confirmed | `UC-GAME-view-class-leaderboard` (postponed, not yet specified) |
-| `BR-student-information-confidentiality` | Heidi Conrad, client answers relayed by Amarachi Chiemela and Sam Shema, 2026-11-20 | `UC-ACCT-sign-in`; `UC-ACCT-sign-out` |
+| `BR-student-information-confidentiality` | Heidi Conrad, client answers relayed by Amarachi Chiemela and Sam Shema, 2026-11-20 | `UC-ACCT-sign-in`; `UC-ACCT-sign-out`; `UC-BNCH-complete-baseline-assessment` (stores the name-sharing choice); `UC-BNCH-view-class-baseline-results` |
 
 **Checks (2026-11-20).**
 
@@ -114,9 +114,11 @@ _Rule text and sources live in [business rules](requirements/business-rules.md).
 
 | UC | Use case | Build | Verify | Release | Quality reqs | Design | Frontend | Backend | Tests |
 |----|----------|-------|--------|---------|--------------|--------|----------|---------|-------|
-| `UC-BNCH-complete-baseline-assessment` | Complete a baseline assessment | 📐 Designed | — | v1.0.0 | — | [design-of-record](design/design-of-record.md) | — | — | — |
-| `UC-BNCH-view-baseline-results` | View baseline study-habit profile | ❌ Not started | — | v1.0.0 | — | — | — | — | — |
-| `UC-BNCH-retake-baseline-assessment` | Retake the baseline assessment | ❌ Not started | — | v1.0.0 | — | — | — | — | — |
+| `UC-BNCH-complete-baseline-assessment` | Complete a baseline assessment | 📐 Designed | — | v1.0.0 | `ROB-invalid-data`, `USE-study-plan`, `USE-accessibility` | [bnch](design/bnch.md) | — | — | — |
+| `UC-BNCH-view-baseline-results` | View my baseline and growth over time | ❌ Not started | — | v1.0.0 | — | — | — | — | — |
+| `UC-BNCH-retake-baseline-assessment` | _Withdrawn 2026-11-20: the assessment is one-time_ | — | — | — | — | — | — | — | — |
+| `UC-BNCH-view-class-baseline-results` | View the class's baseline results | ❌ Not started | — | Later | — | — | — | — | — (needs `OI-INSTRUCTOR-SIGN-IN`) |
+| `UC-BNCH-view-common-terms` | View common terms in students' responses | ❌ Not started | — | Later | — | — | — | — | — (needs `OI-INSTRUCTOR-SIGN-IN`, `OI-BNCH-COMMON-TERMS`) |
 | `UC-CHAT-work-through-problem` | Work through a problem with the coach | ✅ Built | 🟡 Partial | v0.1.0 | `PER-ai-response`, `ROB-external-service` | — | [`Coach.tsx`](../gen-chem-mc/src/pages/Coach.tsx), [`CoachMessage.tsx`](../gen-chem-mc/src/components/CoachMessage.tsx) | [`model.ts`](../gen-chem-mc/backend/model.ts), [`policy.ts`](../gen-chem-mc/backend/policy.ts), [`coach.ts`](../gen-chem-mc/shared/coach.ts) | [`Coach.test.tsx`](../gen-chem-mc/src/pages/Coach.test.tsx), [`model.test.ts`](../gen-chem-mc/backend/model.test.ts), [`coach.test.ts`](../gen-chem-mc/shared/coach.test.ts): main flow + 3a, 4a, 7b. **Untested: 5a, 7a** (model behavior) |
 | `UC-CHAT-check-own-answer` | Have the coach check own answer | ✅ Built | 🟡 Partial | v0.1.0 | `PER-ai-response`, `ROB-external-service` | — | same as above | same as above | Same tests: main flow + 3b, 4a. **Untested: 3a, 5a, 5b, 5c, 7a** (model behavior) |
 | `UC-CHAT-share-problem-image` | Share a problem via photo or screenshot | ✅ Built | 🟡 Partial | v0.1.0 | `PER-ai-response`, `ROB-external-service` | — | [`Coach.tsx`](../gen-chem-mc/src/pages/Coach.tsx), [`imageAttachment.ts`](../gen-chem-mc/src/lib/imageAttachment.ts) | [`model.ts`](../gen-chem-mc/backend/model.ts), [`images.ts`](../gen-chem-mc/shared/images.ts) | [`Coach.images.test.tsx`](../gen-chem-mc/src/pages/Coach.images.test.tsx), [`imageAttachment.test.ts`](../gen-chem-mc/src/lib/imageAttachment.test.ts), [`images.test.ts`](../gen-chem-mc/shared/images.test.ts), [`model.test.ts`](../gen-chem-mc/backend/model.test.ts): main flow + 6a, 6b, 7a, 9a. **Untested: 5a** (cancel file picker), **10a, 10b** (model behavior) |
